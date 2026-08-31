@@ -1,0 +1,38 @@
+{
+library : {
+name   : "Behaviour";
+type   : SHARED_LIBRARY;
+prefix : "lib";
+suffix : "so";
+install_path : "";
+sources : {
+"CowperSymondsPlasticity-Generic.cxx",
+"CowperSymondsPlasticity.cxx"
+};
+cppflags : {
+"$(shell tfel-config --cppflags --compiler-flags)"
+};
+include_directories : {
+"$(shell tfel-config --include-path)"
+};
+link_directories : {
+"$(shell tfel-config --library-path)"
+};
+link_libraries : {
+"$(shell tfel-config --library-dependency --material --mfront-profiling)"
+};
+epts : {
+"CowperSymondsPlasticity_AxisymmetricalGeneralisedPlaneStrain",
+"CowperSymondsPlasticity_Axisymmetrical",
+"CowperSymondsPlasticity_PlaneStrain",
+"CowperSymondsPlasticity_GeneralisedPlaneStrain",
+"CowperSymondsPlasticity_Tridimensional"
+};
+};
+headers : {
+"MFront/GenericBehaviour/CowperSymondsPlasticity-Generic.hxx",
+"TFEL/Material/CowperSymondsPlasticity.hxx",
+"TFEL/Material/CowperSymondsPlasticityBehaviourData.hxx",
+"TFEL/Material/CowperSymondsPlasticityIntegrationData.hxx"
+};
+};

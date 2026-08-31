@@ -1,0 +1,15 @@
+#RADIOSS ENGINE
+/TITLE
+single ogden
+/VERS/140
+/TFILE
+1.0E-4
+/PRINT/100
+/RUN/single_ogden/1
+        0.05
+/ANIM/DT
+0.0 1.0E-2
+/ANIM/BRICK/TENS/STRESS
+/DT/NODA/CST
+0.90 1E-6
+/END

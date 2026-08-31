@@ -1,0 +1,37 @@
+{
+library : {
+name   : "OpenRadiossBehaviour";
+type   : SHARED_LIBRARY;
+prefix : "lib";
+suffix : "so";
+install_path : "";
+sources : {
+"Ogden-OpenRadioss.cxx",
+"lecmuser01.f",
+"luser01.f",
+"luser01-interface.cxx",
+"Ogden.cxx"
+};
+cppflags : {
+"$(shell tfel-config --cppflags --compiler-flags)"
+};
+include_directories : {
+"$(shell tfel-config --include-path)"
+};
+link_directories : {
+"$(shell tfel-config --library-path)"
+};
+link_libraries : {
+"$(shell tfel-config --library-dependency --material --mfront-profiling)"
+};
+epts : {
+"Ogden_Tridimensional"
+};
+};
+headers : {
+"MFront/GenericBehaviour/Ogden-OpenRadioss.hxx",
+"TFEL/Material/Ogden.hxx",
+"TFEL/Material/OgdenBehaviourData.hxx",
+"TFEL/Material/OgdenIntegrationData.hxx"
+};
+};

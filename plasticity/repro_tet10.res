@@ -1,0 +1,24 @@
+# first column: time
+# 2 column: 1th component of the strain (EXX)
+# 3 column: 2th component of the strain (EYY)
+# 4 column: 3th component of the strain (EZZ)
+# 5 column: 4th component of the strain (EXY)
+# 6 column: 5th component of the strain (EXZ)
+# 7 column: 6th component of the strain (EYZ)
+# 8 column: 1th component of the stress (SXX)
+# 9 column: 2th component of the stress (SYY)
+# 10 column: 3th component of the stress (SZZ)
+# 11 column: 4th component of the stress (SXY)
+# 12 column: 5th component of the stress (SXZ)
+# 13 column: 6th component of the stress (SYZ)
+# 14 column: first component of internal variable 'ElasticStrain' (ElasticStrainXX)
+# 15 column: second component of internal variable 'ElasticStrain' (ElasticStrainYY)
+# 16 column: third component of internal variable 'ElasticStrain' (ElasticStrainZZ)
+# 17 column: fourth component of internal variable 'ElasticStrain' (ElasticStrainXY)
+# 18 column: fifth component of internal variable 'ElasticStrain' (ElasticStrainXZ)
+# 19 column: sixth component of internal variable 'ElasticStrain' (ElasticStrainYZ)
+# 20 column: EquivalentPlasticStrain
+# 21 column: stored energy
+# 22 column: disspated energy
+0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+1e-06 0.00146442 -0.00044378 -0.00044378 9.27595e-05 0 0 295.641 1.44524e-11 1.44524e-11 14.3714 0 0 0.00144215 -0.000432645 -0.000432645 9.11357e-05 0 0 2.23093e-05 0 0

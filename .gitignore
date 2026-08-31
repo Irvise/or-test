@@ -1,0 +1,15 @@
+tests/*/src/
+tests/*/include/
+*.o
+*.d
+*.a
+*.so
+*.rst
+*.out
+*.log
+*.tmp
+*.vtk
+mfrontA*
+nativeA*
+mfrontT*
+nativeT*

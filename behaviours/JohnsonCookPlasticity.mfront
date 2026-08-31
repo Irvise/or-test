@@ -1,0 +1,60 @@
+@DSL Implicit;
+@Behaviour JohnsonCookPlasticity;
+@Author irvise;
+@Date 2026;
+@Description{
+  Equivalent of Radioss /MAT/LAW2 (JOHNSON-COOK) plasticity:
+  von Mises with a + b * ep^n isotropic hardening and
+  Johnson-Cook rate dependence (1 + c * ln(ep_dot / ep_dot_0)),
+  clamped at ep_dot = ep_dot_0. No temperature effects.
+}
+@Interface OpenRadioss;
+@Epsilon 1.e-12;
+@Theta 1;
+
+@Parameter stress ya = 270.;
+ya.setGlossaryName("YieldStress");
+@Parameter stress yb = 450.;
+@Parameter real yn = 0.6;
+
+// Johnson-Cook rate: 1 + c * ln(ep_dot), clamped at ep_dot = dp0
+@Parameter stress jc_c = 0.10;
+@Parameter strainrate jc_dp0 = 1.0;
+
+@Brick StandardElastoViscoPlasticity{
+  stress_potential : "Hooke" {young_modulus : 205000,
+                              poisson_ratio : 0.3},
+  inelastic_flow : "Plastic" {
+    criterion : "Mises",
+    isotropic_hardening : "StrainRateSensitive" {
+      rate_independent_isotropic_hardening : "Data" {
+        values : {
+          0 : 270.000000,
+          0.001 : 277.132019,
+          0.004 : 286.385078,
+          0.01 : 298.393081,
+          0.02 : 313.035862,
+          0.04 : 335.230170,
+          0.06 : 353.196157,
+          0.08 : 368.870449,
+          0.1 : 383.034889,
+          0.15 : 414.167467,
+          0.2 : 441.328854,
+          0.3 : 488.517019,
+          0.4 : 529.685983,
+          0.5 : 566.889280,
+          0.6 : 601.209865,
+          0.7 : 633.304969,
+          0.8 : 663.610347,
+          0.9 : 692.433177,
+          1 : 720.000000,
+          1.2 : 772.020280,
+          1.4 : 820.667360,
+          1.6 : 866.601723
+        }
+      },
+      rate_sensitivity_factor : "JohnsonCook" {A : "jc_c",
+                                                dp0 : "jc_dp0"}
+    }
+  }
+};

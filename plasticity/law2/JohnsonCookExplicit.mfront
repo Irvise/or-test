@@ -1,0 +1,35 @@
+@DSL       Implicit;
+@Behaviour JohnsonCookExplicit;
+@Author    irvise;
+@Date      2026;
+@Interface OpenRadioss;
+@Description{
+  Johnson-Cook plasticity using the StandardElastoViscoPlasticity
+  brick. The rate dependence is handled by the JohnsonCook strain
+  rate sensitivity factor. The implicit scheme is used here but
+  the sub-stepping in the wrapper handles convergence failures.
+}
+@Epsilon 1.e-12;
+@Theta 1;
+
+@Parameter stress ya = 270.;
+@Parameter stress yb = 450.;
+@Parameter real yn = 0.6;
+@Parameter stress jc_c = 0.10;
+@Parameter strainrate jc_dp0 = 1.0;
+
+@Brick StandardElastoViscoPlasticity{
+  stress_potential : "Hooke" {young_modulus : 205000,
+                              poisson_ratio : 0.3},
+  inelastic_flow : "Plastic" {
+    criterion : "Mises",
+    isotropic_hardening : "StrainRateSensitive" {
+      rate_independent_isotropic_hardening : "Swift" {
+        R0 : "ya",
+        n : "yn"
+      },
+      rate_sensitivity_factor : "JohnsonCook" {A : "jc_c",
+                                                dp0 : "jc_dp0"}
+    }
+  }
+};

@@ -1,0 +1,80 @@
+@DSL Implicit;
+@Behaviour CowperSymondsPlasticity;
+@Author irvise;
+@Date 2026;
+@Description{
+  Equivalent of Radioss /MAT/LAW44 (COWPER): von Mises plasticity
+  with a + b * ep^n isotropic hardening and Cowper-Symonds rate
+  dependence based on the equivalent plastic strain rate
+  (Radioss card field VP=1).
+}
+@Interface OpenRadioss;
+@Epsilon 1.e-14;
+@Theta 1;
+
+@Parameter stress ya = 180.;
+ya.setGlossaryName("YieldStress");
+@Parameter stress yb = 450.;
+
+@Parameter real yn = 0.5;
+
+// Cowper-Symonds: factor = 1 + (ep_dot / c)^(1/p)
+@Parameter strainrate cs_c = 400.;
+@Parameter real cs_p = 5.;
+
+@Brick StandardElastoViscoPlasticity{
+  stress_potential : "Hooke" {young_modulus : 205000,
+                              poisson_ratio : 0.3},
+  inelastic_flow : "Plastic" {
+    criterion : "Mises",
+    isotropic_hardening : "StrainRateSensitive" {
+      rate_independent_isotropic_hardening : "Data" {
+        values : {
+          0.00 : 180.000000,
+          0.04 : 270.000000,
+          0.08 : 307.279221,
+          0.12 : 335.884573,
+          0.16 : 360.000000,
+          0.20 : 381.246118,
+          0.24 : 400.454077,
+          0.28 : 418.117618,
+          0.32 : 434.558441,
+          0.36 : 450.000000,
+          0.40 : 464.604989,
+          0.44 : 478.496231,
+          0.48 : 491.769145,
+          0.52 : 504.499615,
+          0.56 : 516.749165,
+          0.60 : 528.568501,
+          0.64 : 540.000000,
+          0.68 : 551.079506,
+          0.72 : 561.837662,
+          0.76 : 572.300905,
+          0.80 : 582.492236,
+          0.84 : 592.431813,
+          0.88 : 602.137418,
+          0.92 : 611.624837,
+          0.96 : 620.908154,
+          1.00 : 630.000000,
+          1.04 : 638.911756,
+          1.08 : 647.653718,
+          1.12 : 656.235236,
+          1.16 : 664.664833,
+          1.20 : 672.950302,
+          1.24 : 681.098793,
+          1.28 : 689.116882,
+          1.32 : 697.010638,
+          1.36 : 704.785671,
+          1.40 : 712.447180,
+          1.44 : 720.000000,
+          1.48 : 727.448628,
+          1.52 : 734.797260,
+          1.56 : 742.049820,
+          1.60 : 749.209979
+        }
+      },
+      rate_sensitivity_factor : "CowperSymonds" {dp0 : "cs_c",
+                                                  n : "1 / cs_p"}
+    }
+  }
+};

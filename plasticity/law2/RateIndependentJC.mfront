@@ -1,0 +1,37 @@
+@DSL Implicit;
+@Behaviour RateIndependentJC;
+@Author irvise;
+@Date 2026;
+@Interface OpenRadioss;
+@Epsilon 1.e-12;
+@Theta 1;
+@Brick StandardElastoViscoPlasticity{
+  stress_potential : "Hooke" {young_modulus : 205000,
+                              poisson_ratio : 0.3},
+  inelastic_flow : "Plastic" {
+    criterion : "Mises",
+    isotropic_hardening : "Data" {
+      values : {
+        0. : 270.,
+        0.001 : 284.243,
+        0.004 : 298.486,
+        0.01 : 315.0,
+        0.02 : 333.640,
+        0.04 : 360.0,
+        0.06 : 380.238,
+        0.08 : 397.279,
+        0.1 : 412.321,
+        0.15 : 444.030,
+        0.2 : 471.136,
+        0.3 : 516.315,
+        0.4 : 554.315,
+        0.5 : 588.235,
+        0.6 : 618.486,
+        0.7 : 646.017,
+        0.8 : 671.498,
+        0.9 : 695.183,
+        1. : 717.321
+      }
+    }
+  }
+};
