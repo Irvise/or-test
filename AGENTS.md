@@ -93,6 +93,7 @@ The OpenRadioss interface generates three files from a `.mfront` behaviour:
 | STIFINT = λ+2μ | Value, not index (lecm29.F docs "stiffness modulus") |
 | CS/JC factor singularity | Exponents < 1 have infinite dR/dp at ε̇p→0 |
 | hm_reader line limit | ~80 chars per line through IIN to Fortran |
+| list-directed READ | The property READ consumes records until NUPARAM values are read; fewer values in the deck silently swallows the following cards - always provide exactly NUPARAM values |
 | native LAW42 broken | Native Ogden reports I-ENERGY=NaN and stress 0.5 in this build; no native reference for Ogden |
 | EXT-WORK undercounts | Imposed-displacement work is under-accounted for driven nodes (native too); use mfront-vs-native deltas, not the balance |
 | /MAT/USER01 needs ≥1 param | Even for NUPARAM=0 laws (hm_reader quirk) |
