@@ -1,0 +1,37 @@
+{
+library : {
+name   : "OpenRadiossBehaviour";
+type   : SHARED_LIBRARY;
+prefix : "lib";
+suffix : "so";
+install_path : "";
+sources : {
+"CowperSymondsPlasticity-OpenRadioss.cxx",
+"lecmuser01.f",
+"luser01.f",
+"luser01-interface.cxx",
+"CowperSymondsPlasticity.cxx"
+};
+cppflags : {
+"$(shell tfel-config --cppflags --compiler-flags)"
+};
+include_directories : {
+"$(shell tfel-config --include-path)"
+};
+link_directories : {
+"$(shell tfel-config --library-path)"
+};
+link_libraries : {
+"$(shell tfel-config --library-dependency --material --mfront-profiling)"
+};
+epts : {
+"CowperSymondsPlasticity_Tridimensional"
+};
+};
+headers : {
+"MFront/GenericBehaviour/CowperSymondsPlasticity-OpenRadioss.hxx",
+"TFEL/Material/CowperSymondsPlasticity.hxx",
+"TFEL/Material/CowperSymondsPlasticityBehaviourData.hxx",
+"TFEL/Material/CowperSymondsPlasticityIntegrationData.hxx"
+};
+};
