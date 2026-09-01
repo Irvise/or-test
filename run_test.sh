@@ -81,18 +81,34 @@ echo "  OK"
 cp libraduser_linux64.so ..
 cd ..
 
+# optional wall-clock guard in seconds (MAXTIME=600 ./run_test.sh ...);
+# empty by default = no timeout
+MAXTIME="${MAXTIME:-}"
+if [ -n "$MAXTIME" ]; then
+  RUN="timeout $MAXTIME"
+else
+  RUN=""
+fi
+
 # --- [3/4] run starter ---------------------------------------------------
 echo "=== [3/4] Running Radioss starter ==="
-$STARTER -i "$STARTER_RAD" -np 1 > starter.log 2>&1
+$RUN $STARTER -i "$STARTER_RAD" -np 1 > starter.log 2>&1
 if [ ! -f "${ROOT}_0000_0001.rst" ]; then
-  echo "FAILED: no restart file"; grep -a "ERROR" "${ROOT}_0000.out" | tail -3; exit 1
+  echo "FAILED: no restart file"
+  [ -f "${ROOT}_0000.out" ] && grep -a "ERROR" "${ROOT}_0000.out" | tail -3
+  tail -3 starter.log
+  exit 1
 fi
 echo "  OK"
 
 # --- [4/4] run engine ------------------------------------------------------
 echo "=== [4/4] Running Radioss engine ==="
-$ENGINE -nt "$OMP_NUM_THREADS" -i "$ENGINE_RAD" > engine.log 2>&1
+$RUN $ENGINE -nt "$OMP_NUM_THREADS" -i "$ENGINE_RAD" > engine.log 2>&1
 ENGINE_EXIT=$?
+if [ $ENGINE_EXIT -eq 124 ]; then
+  echo "FAILED: engine timed out after ${MAXTIME}s"
+  exit 1
+fi
 if [ $ENGINE_EXIT -ne 0 ]; then
   echo "FAILED: engine exit $ENGINE_EXIT"
   grep -a "ERROR" engine.log | tail -3

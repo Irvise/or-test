@@ -1,8 +1,0 @@
-@ModellingHypothesis 'Tridimensional';
-@Author test;
-@Behaviour<generic> 'mtest_build/src/libBehaviour.so' 'CowperSymondsPlasticity';
-@ExternalStateVariable 'Temperature' 0.;
-@Real 'dt' 1e-6;
-@Times {0., 1e-6};
-@ImposedStrain<function> 'EXX' '8.94427e-4*t/1e-6';
-@ImposedStrain<function> 'EXY' '-7.47884e-4*t/1e-6';

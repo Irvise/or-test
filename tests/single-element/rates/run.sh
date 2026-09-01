@@ -1,6 +1,7 @@
 #!/bin/bash
-# rate sweep: r0..r3, mfront vs native
-cd ../rates
+# Rate sweep r0..r3 (5e5 .. 5e2 /s): mfront vs native comparison.
+# Run from the rates/ directory.
+cd "$(dirname "$0")"
 for c in r0 r1 r2 r3; do
   R=/home/fernando/Build/or_test/run_test.sh
   A2V=/home/fernando/Build/OpenRadioss/Tools/exec/anim_to_vtk_linux64_gf

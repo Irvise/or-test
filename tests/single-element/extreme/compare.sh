@@ -15,8 +15,8 @@ for side in mfront native; do
   if [ $? -ne 0 ]; then
     echo "$side FAILED:"; tail -3 run.log; cd ..; exit 1
   fi
-  # last cycle-table row (11 fields): I-ENERGY is field 7
-  E[$side]=$(grep -a "0.000" ${side}_0001.out | grep -aE "^ +[0-9]+ +0\." | tail -1 | awk '{print $7}')
+  # last cycle-table row: 11+ numeric fields, cycle col then time in E-notation
+  E[$side]=$(grep -aE "^ +[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +NODE +1 " ${side}_0001.out | tail -1 | awk '{print $7}')
   # last animation frame -> vtk -> element stress tensor
   LASTA=$(ls -v ${side}A[0-9][0-9][0-9] | tail -1)
   $A2V $LASTA > $side.vtk 2>/dev/null
@@ -25,6 +25,9 @@ for side in mfront native; do
   cd ..
 done
 
+if [ -z "${E[mfront]}" ] || [ -z "${E[native]}" ]; then
+  echo "$P: energy extraction FAILED (no cycle-table row found)"; exit 1
+fi
 python3 - <<PY
 e1,e2=${E[mfront]},${E[native]}
 d=abs(e1-e2)/max(abs(e2),1e-30)*100

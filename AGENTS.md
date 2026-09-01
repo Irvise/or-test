@@ -8,17 +8,24 @@ descendants).
 
 ```bash
 # Run a single test (behaviour + decks must be in the test dir)
+cd tests/single-element/law44-shear
 ../../run_test.sh ../../behaviours/CowperSymondsPlasticity.mfront \
   mfront_0000.rad mfront_0001.rad .
 
-# Run all single-element tests
-for d in single-element/*/; do
-  echo "=== $d ==="
-  (cd "$d" && ../../run_test.sh \
-    ../../behaviours/$(basename $d).mfront \
-    mfront_0000.rad mfront_0001.rad .) || echo "FAILED"
-done
+# Compare mfront vs native for one extreme case (decks are prefixed pairs)
+cd tests/single-element/extreme
+./compare.sh x50ts ../../behaviours/JCRK.mfront
+
+# Set MAXTIME to guard against runaway long runs (seconds)
+MAXTIME=600 ../../run_test.sh ...
 ```
+
+There is no single "run everything" loop: each family has its own deck
+naming and pairing convention (see the layout below). Cases that pair
+mfront vs native decks use the `mfront_*` / `native_*` prefixes; the
+single-element families `kin`, `law44-shear`, `law2-jc`, `maxwell` are
+mfront-vs-native pairs named `mfront_*` / `native_*`; `ogden-fs` and
+`nan-probe` are mfront-side only.
 
 ## Directory layout
 
@@ -26,10 +33,14 @@ done
 behaviours/           MFront behaviour files (shared across tests)
   ElasticTest.mfront              — isotropic linear elasticity (regression)
   CowperSymondsPlasticity.mfront  — von Mises + Cowper-Symonds rate (LAW44 equiv.)
-  JohnsonCookPlasticity.mfront    — von Mises + Johnson-Cook rate (LAW2 equiv.)
+  JohnsonCookPlasticity.mfront    — von Mises + Johnson-Cook rate, implicit
   JCRK.mfront                     — same as above, RungeKutta DSL (no Newton)
+  JCRK-500.mfront / JohnsonCook-500.mfront — dp0=5e4 variants used by
+                                    implicit-vs-rk/ (stiff viscoplasticity)
   GeneralizedMaxwell.mfront       — generalized Maxwell viscoelasticity
   Ogden.mfront                    — Ogden hyperelasticity (finite strain)
+  NaNProbe.mfront                 — failure probe: NaN stress above a
+                                    strain threshold (not a physical law)
 
 tests/
   single-element/       Single 8-node brick tests (fast, diagnostic)
@@ -46,6 +57,20 @@ tests/
                           compare.sh: runs both sides, diffs final-cycle
                           I-ENERGY + the 9-component element stress from the
                           last animation frame (via anim_to_vtk)
+  single-element/rates/    strain-rate sweep 5e2..5e5 /s (r0..r3 pairs);
+                          run.sh runs the whole sweep
+  single-element/cyclic/  load-unload-reload, per-frame stress diffing
+                          (run_cmp.sh); run artifacts in *_anim/ (ignored)
+  single-element/restart/ 2-phase run with automatic .rst pickup vs
+                          single-shot (run_restart.sh; mfront side only)
+  single-element/threads/ -nt 1 vs -nt 4 determinism (run_threads.sh)
+  single-element/nan-probe/  NaNProbe single-element run (expects clean
+                          engine abort; needs the interface NaN check)
+  single-element/implicit-vs-rk/  implicit Newton vs RungeKutta JC law
+                          head-to-head (decks only; run both behaviours
+                          manually per the AGENTS results table)
+  single-element/erosion/ erosion wiring decks: Damage-driven deletion
+                          and native /FAIL/JOHNSON consuming DPLA
   dogbone/              3D dog-bone tensile sample (Gmsh mesh)
     tet4/               First-order tets (fast validation)
     tet10/              Second-order tets (user requested; slow)
