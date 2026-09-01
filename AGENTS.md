@@ -149,7 +149,12 @@ cd tests/single-element/law44-shear
 - Only double precision
 - External state variables: temperature only
 - No orthotropic frame transport (Phase 3 TODO)
-- No SIGY/PLA/VISCMAX wiring (Phase 4 TODO)
+- Erosion/failure: state variables with glossary names are wired
+  automatically — EquivalentPlasticStrain / EquivalentViscoplasticStrain
+  (or a state variable named `p`) feed USERBUF%DPLA (native /FAIL
+  models) and PLA (HEPH); `Broken` (non-zero) or `Damage` (reaches 1)
+  set OFF=0, deleting the element. Laws without plastic strain get
+  PLA=0/SIGY=1.E30 (HEPH recommendation).
 - TETRA10 with fine meshes is computationally expensive due to sub-stepping
 - Two /IMPDISP cards on the SAME node group are fragile (only one takes effect
   reliably); single-element decks should use one IMPDISP per direction with
