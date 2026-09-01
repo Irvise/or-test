@@ -129,6 +129,19 @@ cd tests/single-element/law44-shear
 - For debug output, rebuild with `-DMFRONT_OR_DEBUG` and set
   `MFRONT_OR_DEBUG=1` before running the engine.
 
+## Robustness / failure-mode test results
+
+| Test | Result |
+|---|---|
+| NaN in stress (NaNProbe.mfront) | Wrapper detects NaN, aborts with element/cycle diagnostics (added to interface after this probe exposed silent propagation) |
+| RK divergence (stiff viscoplasticity, dp0 >> dt) | Wrapper aborts cleanly with DivergenceException + state dump (dt, rdt, strain/stress) |
+| Implicit vs RK head-to-head (implicit-vs-rk/) | Implicit Newton survives stiff viscoplastic ODEs (dp0=5e4-5e5 /s) where explicit rk2 diverges; at dp0=1.0 both agree exactly |
+| Rate sweep (rates/, 5e2-5e5 /s) | mfront vs native identical at all rates; rate factor clearly visible (sigma_z 8.7 vs 77 GPa) |
+| Cyclic load-unload-reload (cyclic/) | per-frame stress agreement ~0.02% typical, ~0.3% at sign reversals (near-zero denominators) |
+| Restart (restart/) | 2-phase run with automatic .rst pickup == single-shot run (identical energy+stress) |
+| Thread determinism (threads/) | -nt 1 vs -nt 4: bit-identical animation files |
+| Erosion (erosion/) | Native LAW44 carries built-in failure (EPS_max/ETA1/ETA2) and can erode; /MAT/USER01 has NO failure fields - user laws cannot signal erosion (Phase 4 TODO). Note: could not trigger erosion with a single fully-confined element. |
+
 ## Known limitations
 
 - Only TRIDIMENSIONAL hypothesis
@@ -138,3 +151,8 @@ cd tests/single-element/law44-shear
 - No orthotropic frame transport (Phase 3 TODO)
 - No SIGY/PLA/VISCMAX wiring (Phase 4 TODO)
 - TETRA10 with fine meshes is computationally expensive due to sub-stepping
+- Two /IMPDISP cards on the SAME node group are fragile (only one takes effect
+  reliably); single-element decks should use one IMPDISP per direction with
+  distinct groups, or a single combined ramp
+- FUNCT data lines are fixed-format: field width errors shift columns and
+  silently corrupt the ramp (symptom: no imposed motion, energies near zero)

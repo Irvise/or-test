@@ -1,0 +1,33 @@
+@DSL       RungeKutta;
+@Behaviour NaNProbe;
+@Author    test;
+@Date      2026;
+@Description{
+  Deliberate failure probe: returns NaN stress once the elastic strain
+  exceeds a threshold. Not a physical law.
+}
+@Interface OpenRadioss;
+@Algorithm rk2;
+
+@MaterialProperty stress E;
+E.setGlossaryName("YoungModulus");
+@MaterialProperty real nu;
+nu.setGlossaryName("PoissonRatio");
+
+@StateVariable real trig;
+trig.setEntryName("Trigger");
+
+@InitLocalVariables{
+  sig = StressStensor(0.);
+}
+
+@Derivative{
+  sig = (E/(1+nu)/(1-2*nu))*trace(eel)*Stensor::Id()+2*(E/(2*(1+nu)))*eel;
+}
+
+@ComputeFinalStress{
+  if (abs(strain(2)) > 0.05) {
+    sig = sig * sqrt(-1.);
+    trig = 1.;
+  }
+}
