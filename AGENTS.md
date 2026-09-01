@@ -37,6 +37,15 @@ tests/
     law44-shear/        Cowper-Symonds plasticity, pure shear loading
     law2-jc/            Johnson-Cook plasticity, confined tension
     ogden-fs/           Ogden hyperelasticity, finite strain (Ismstr=10)
+                          + c50/ c75/ compression variants (mfront only;
+                          native LAW42 is broken in this build)
+  single-element/extreme/  Extreme-deformation pairs (mfront vs native decks)
+                          x300/s200: lambda=3 stretch, gamma=2 shear (Ismstr=1)
+                          x50ts/x300ts/s60ts/s200ts: same at Ismstr=10
+                          x50c/x90c/x50cs: compression (lambda 0.5 / 0.1)
+                          compare.sh: runs both sides, diffs final-cycle
+                          I-ENERGY + the 9-component element stress from the
+                          last animation frame (via anim_to_vtk)
   dogbone/              3D dog-bone tensile sample (Gmsh mesh)
     tet4/               First-order tets (fast validation)
     tet10/              Second-order tets (user requested; slow)
@@ -84,6 +93,8 @@ The OpenRadioss interface generates three files from a `.mfront` behaviour:
 | STIFINT = λ+2μ | Value, not index (lecm29.F docs "stiffness modulus") |
 | CS/JC factor singularity | Exponents < 1 have infinite dR/dp at ε̇p→0 |
 | hm_reader line limit | ~80 chars per line through IIN to Fortran |
+| native LAW42 broken | Native Ogden reports I-ENERGY=NaN and stress 0.5 in this build; no native reference for Ogden |
+| EXT-WORK undercounts | Imposed-displacement work is under-accounted for driven nodes (native too); use mfront-vs-native deltas, not the balance |
 | /MAT/USER01 needs ≥1 param | Even for NUPARAM=0 laws (hm_reader quirk) |
 | TETRA10 ITET10=1000 | Default tet10 formulation; USERBUF may need cycle-0 guard |
 

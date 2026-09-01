@@ -1,11 +1,11 @@
 #RADIOSS ENGINE
 /TITLE
-cowper single shear
+jcrk mfront
 /VERS/110
 /TFILE
-1.0E-4
+1.0E-5
 /PRINT/100
-/RUN/native/1
+/RUN/mfront/1
         0.001
 /ANIM/DT
 0.0 1.0E-4
