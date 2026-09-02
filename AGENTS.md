@@ -202,7 +202,7 @@ difference (implicit Newton + rate treatment vs native LAW44); CSRK
 | Implicit vs RK head-to-head (implicit-vs-rk/) | Implicit Newton survives stiff viscoplastic ODEs where explicit rk2 diverges |
 | Rate sweep (rates/, 5e2-5e5 /s) | see the agreement table above; rate factor verified |
 | Cyclic load-unload-reload (cyclic/) | per-frame stress diff ~0.02% typical, ~0.3% at sign reversals (REAL: explicit filenames, unaffected by the E-array bug) |
-| Restart (restart/) | mfront side: restarted == single-shot; NOTE the E-array bug made the old check vacuous, re-verify with the fixed script |
+| Restart (restart/) | VERIFIED post-E-array-fix: restarted == single-shot bit-exact for BOTH mfront (JCRK) and native (LAW2) control; run_restart.sh |
 | Threads (threads/) | -nt 1 vs -nt 4: bit-identical animation files (cmp-based, REAL) |
 | Erosion (erosion/) | Damage-driven OFF deletion works; /FAIL/JOHNSON consumes DPLA; native-only built-in LAW44 failure documented |
 
@@ -255,7 +255,10 @@ on its numbers.
   models) and PLA (HEPH); `Broken` (non-zero) or `Damage` (reaches 1)
   set OFF=0, deleting the element. Laws without plastic strain get
   PLA=0/SIGY=1.E30 (HEPH recommendation).
-- TETRA10 with fine meshes is computationally expensive due to sub-stepping
+- TETRA10 (dogbone tet10, post volumetric fix): implicit CowperSymonds
+  4.7x native engine time (59.6s vs 12.6s), CSRK rk54 2.7x, agreement
+  vs native 0.000% (implicit) / 1.5% (CSRK rk54); CSRK rk2 is unstable
+  on tet10 (RK stage overflow at stress concentrations, NaN abort)
 - Two /IMPDISP cards on the SAME node group are fragile (only one takes effect
   reliably); single-element decks should use one IMPDISP per direction with
   distinct groups, or a single combined ramp

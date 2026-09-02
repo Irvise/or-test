@@ -33,3 +33,7 @@ wkb/
 bench/wk_*/
 wkprof/
 wkcsr/
+wkcsr54/
+wk_csrk/
+wk_native/
+wk_mfront/

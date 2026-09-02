@@ -1,7 +1,7 @@
 @DSL       RungeKutta;
 @Behaviour CSRK;
 @Author    irvise;
-@Algorithm rk2;
+@Algorithm rk54;
 @Date      2026;
 @Interface OpenRadioss;
 @Description{
@@ -50,7 +50,7 @@ nu.setGlossaryName("PoissonRatio");
   constexpr const real cste = real{3}/real{2};
   sig = lambda*trace(eel)*Stensor::Id()+2*mu*eel;
   const auto seq = sigmaeq(sig);
-  const auto sigy = (ya + yb*pow(p, yn));
+  const auto sigy = (ya + yb*pow(max(p, real(0)), yn));
   real dpr = 0;
   Stensor n(0.);
   if (seq > sigy) {
