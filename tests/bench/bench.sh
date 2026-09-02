@@ -13,7 +13,6 @@
 declare -A RES
 HERE="$(cd "$(dirname "$0")" && pwd)"
 export BENCH_DIR="$HERE"
-TOOL=/home/fernando/Build/or_test/tests/tools/mfrontrun.py
 R="$HERE/../../run_test.sh"
 BEH="$HERE/../../behaviours"
 
@@ -29,7 +28,7 @@ for side in mfront native; do
   [ $? -ne 0 ] && { echo "cube10 $side FAILED:"; tail -3 run.log; exit 1; }
   E[$side]=$(grep -a "ENGINE RUNTIME" ${side}_0001.out | grep -oE "[0-9]+\.[0-9]+" | head -1)
   S[$side]=$(grep -a "STARTER RUNTIME" ${side}_0001.out | grep -oE "[0-9]+\.[0-9]+" | head -1)
-  CYC[$side]=$($TOOL metrics ${side}_0001.out | grep -oE "cycles=[0-9]+" | cut -d= -f2)
+  CYC[$side]=$(grep -a "TOTAL NUMBER OF CYCLES" ${side}_0001.out | grep -oE "[0-9]+" | tail -1)
   cd ..
 done
 t1=$(date +%s.%N)
@@ -51,7 +50,7 @@ for side in mfront native csrk; do
   OUT=$DE
   E[$side]=$(grep -a "ENGINE RUNTIME" $OUT | grep -oE "[0-9]+\.[0-9]+" | head -1)
   S[$side]=$(grep -a "STARTER RUNTIME" $OUT | grep -oE "[0-9]+\.[0-9]+" | head -1)
-  CYC[$side]=$($TOOL metrics $OUT | grep -oE "cycles=[0-9]+" | cut -d= -f2)
+  CYC[$side]=$(grep -a "TOTAL NUMBER OF CYCLES" $OUT | grep -oE "[0-9]+" | tail -1)
   cd ..
 done
 
