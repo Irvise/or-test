@@ -1,0 +1,93 @@
+#RADIOSS STARTER
+#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|
+# Created by Gmsh, Radioss Mesh Interface by PaulAltair sharp@altair.com
+#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|
+/BEGIN
+block
+      2022         0
+                  Mg                  mm                   s
+                  Mg                  mm                   s
+/NODE
+         1                   0                   0                   0
+         2                  10                   0                   0
+         3                  10                  10                   0
+         4                   0                  10                   0
+         5                   0                   0                  10
+         6                  10                   0                  10
+         7                  10                  10                  10
+         8                   0                  10                  10
+         9                   5                   0                   0
+        10                  10                   5                   0
+        11                   5                  10                   0
+        12                   0                   5                   0
+        13                   5                   0                  10
+        14                  10                   5                  10
+        15                   5                  10                  10
+        16                   0                   5                  10
+        17                   0                   0                   5
+        18                  10                   0                   5
+        19                  10                  10                   5
+        20                   0                  10                   5
+        21                   5                   5                   0
+        22                   5                   5                  10
+        23                   5                   0                   5
+        24                  10                   5                   5
+        25                   5                  10                   5
+        26                   0                   5                   5
+        27                   5                   5                   5
+/BRICK/3000001
+#SET_ELEMENT=block1
+         9         1         9        21        12        17        23        27        26
+        10        17        23        27        26         5        13        22        16
+        11        12        21        11         4        26        27        25        20
+        12        26        27        25        20        16        22        15         8
+        13         9         2        10        21        23        18        24        27
+        14        23        18        24        27        13         6        14        22
+        15        21        10         3        11        27        24        19        25
+        16        27        24        19        25        22        14         7        15
+/MAT/USER01/1
+MFront_JCRK
+#              RHO_I
+              7.8E-9
+#                  E                  nu
+              205000                  .3
+/PROP/SOLID/1
+steel_prop
+#   Isolid    Ismstr               Icpre               Inpts      Irot    Iframe                  dn
+         0        10                   0                   0         0         0                   0
+#                q_a                 q_b                   h
+                   0                   0                   0
+#             dt_min   istrain
+                    0         1
+/PART/3000001
+erosion_block
+         1         1         0
+/BCS/1
+bottom
+#  Tra rot   skew_ID  grnod_ID
+   111 111         0         6
+/GRNOD/NODE/6
+bottom
+         1         2         3         4        12        11        20         9
+/GRNOD/NODE/5
+top
+         5         6         7         8        13        14        15        16
+        22        27        24        19
+/FUNCT/1
+ramp_z
+#                  X                   Y
+                   0                   0
+               0.001                  -3
+/IMPDISP/1
+compress_z
+#   Ifunct       DIR     Iskew   Isensor   Gnod_id     Frame
+         1         Z         0         0         5         0
+#            Scale_x             Scale_y              Tstart               Tstop
+                    1                   0                   0                   0
+/FAIL/JOHNSON/1
+#        D1        D2        D3        D4        D5
+       0.1       0.1       0.1       0.1       0.1
+#    EPSMAX   TDELENG   EPSDOT0      ICC           Fsmooth      Fcut
+         0                 0         0                   0         0
+/END
+
