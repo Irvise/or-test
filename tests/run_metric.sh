@@ -8,20 +8,24 @@
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 R="$HERE/../run_test.sh"
-TOOL="$HERE/tools/mfrontrun.py"
+A2V=/home/fernando/Build/OpenRadioss/Tools/exec/anim_to_vtk_linux64_gf
 BEH="$HERE/../behaviours"
 BASE="$HERE"
 CASE="$1"
 
 # metrics: extract cycles / final I-ENERGY / last-frame stress for ROOT
 metrics() {
+  local cyc e lasta s
+  cyc=$(grep -a "TOTAL NUMBER OF CYCLES" ${ROOT}_0001.out | grep -oE "[0-9]+" | tail -1)
+  e=$(grep -aE '^ +[0-9]+ ' ${ROOT}_0001.out | grep -aE 'NODE|SOLID' | awk 'NF>=12' | tail -1 | awk '{print $7}')
+  s=""
   local lasta
   lasta=$(ls -v ${ROOT}A[0-9][0-9][0-9] 2>/dev/null | tail -1)
   if [ -n "$lasta" ]; then
-    $TOOL metrics ${ROOT}_0001.out "$lasta"
-  else
-    $TOOL metrics ${ROOT}_0001.out
+    timeout 60 $A2V "$lasta" > m.vtk 2>/dev/null
+    s=$(grep -aA3 "TENSORS 3DELEM_Stress" m.vtk | tail -3 | tr -s ' ' '\n' | grep -v '^$' | tr '\n' ',' | sed 's/,$//')
   fi
+  echo "cycles=${cyc} energy=${e} stress=${s}"
 }
 
 case "$CASE" in
