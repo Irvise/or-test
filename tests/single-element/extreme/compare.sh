@@ -3,6 +3,7 @@
 # Usage: ./compare.sh <prefix> <behaviour.mfront>
 # Expects <prefix>_0000.rad for both mfront_ and native_ in CWD.
 # Metrics: final-cycle I-ENERGY + element stress tensor of last animation frame
+declare -A E S CYC
 P="$1"; B="$2"
 R=/home/fernando/Build/or_test/run_test.sh
 A2V=/home/fernando/Build/OpenRadioss/Tools/exec/anim_to_vtk_linux64_gf

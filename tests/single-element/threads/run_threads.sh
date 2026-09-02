@@ -1,4 +1,5 @@
 #!/bin/bash
+declare -A E S CYC
 R=/home/fernando/Build/or_test/run_test.sh
 A2V=/home/fernando/Build/OpenRadioss/Tools/exec/anim_to_vtk_linux64_gf
 for nt in 1 4; do
@@ -8,7 +9,7 @@ for nt in 1 4; do
   OMP_NUM_THREADS=$nt $R /home/fernando/Build/or_test/behaviours/JCRK.mfront mfront_0000.rad mfront_0001.rad . > run.log 2>&1
   [ $? -ne 0 ] && { echo "nt=$nt FAILED:"; tail -3 run.log; cd ..; exit 1; }
   CYC[$nt]=$(grep -a "TOTAL NUMBER OF CYCLES" mfront_0001.out | grep -oE "[0-9]+" | tail -1)
-  E[$nt]=$(grep -aE "^ +[0-9]+ +0\." mfront_0001.out | tail -1 | awk '{print $7}')
+  E[$nt]=$(grep -aE "^ +[0-9]+ " mfront_0001.out | tail -1 | awk '{print $7}')
   LASTA=$(ls -v mfrontA[0-9][0-9][0-9] | tail -1)
   $A2V $LASTA > nt$nt.vtk 2>/dev/null
   S[$nt]=$(grep -aA3 "TENSORS 3DELEM_Stress" nt$nt.vtk | tail -3 | tr -s ' ' '\n' | grep -v '^$' | tr '\n' ' ')

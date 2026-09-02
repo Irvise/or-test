@@ -1,6 +1,7 @@
 #!/bin/bash
 # Rate sweep r0..r3 (5e5 .. 5e2 /s): mfront vs native comparison.
 # Run from the rates/ directory.
+declare -A E S CYC
 cd "$(dirname "$0")"
 for c in r0 r1 r2 r3; do
   R=/home/fernando/Build/or_test/run_test.sh

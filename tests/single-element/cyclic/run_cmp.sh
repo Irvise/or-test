@@ -1,4 +1,5 @@
 #!/bin/bash
+declare -A CYC
 R=/home/fernando/Build/or_test/run_test.sh
 A2V=/home/fernando/Build/OpenRadioss/Tools/exec/anim_to_vtk_linux64_gf
 for side in mfront native; do

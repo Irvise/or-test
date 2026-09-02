@@ -1,0 +1,80 @@
+#RADIOSS STARTER
+/BEGIN
+jcrk_single
+       110         0
+                  Mg                  mm                   s
+                  Mg                  mm                   s
+/MAT/LAW2/2
+Native_JC
+#              RHO_I
+              7.8E-9
+#                  E                  Nu     Iflag    flagVP                Pmin
+              205000                  .3         0         1                   0
+#                  a                   b                   n             EPS_max            SIG_max0
+                 270                 450                 0.6              1.E30              1.E30
+#                  c           EPS_DOT_0       ICC   Fsmooth               F_cut               Chard
+                0.10                   1         0         0                   0                   0
+#                  m              T_melt              rhoC_p                 T_r                Tmax
+                   0                   0                   0                   0                   0
+#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|
+/PROP/SOLID/1
+steel_prop
+#   Isolid    Ismstr               Icpre               Inpts      Irot    Iframe                  dn
+         0         1         0         0         0         0         0
+#                q_a                 q_b                   h
+                   0                   0                   0
+#             dt_min   istrain
+                    0         1
+#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|
+/NODE
+         1                   0                   0                   0
+         2                  10                   0                   0
+         3                  10                  10                   0
+         4                   0                  10                   0
+         5                   0                   0                  10
+         6                  10                   0                  10
+         7                  10                  10                  10
+         8                   0                  10                  10
+#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|
+/BCS/1
+fixed_all
+#  Tra rot   skew_ID  grnod_ID
+   111 111         0         6
+/GRNOD/NODE/6
+all_nodes
+         1         2         3         4         5         6         7         8
+#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|
+/PART/1
+jcrk_single
+         1         2         0
+/BRICK/1
+         7         1         2         3         4         5         6         7         8
+#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|
+/FUNCT/1
+ramp_z
+#                  X                   Y
+                   0                   0
+               0.001                  20
+/FUNCT/2
+ramp_x
+#                  X                   Y
+                   0                   0
+               0.001                   6
+#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|
+/IMPDISP/1
+stretch_z
+#   Ifunct       DIR     Iskew   Isensor   Gnod_id     Frame
+         1         Z         0         0         5         0
+#            Scale_x             Scale_y              Tstart               Tstop
+                    1                   0                   0                   0
+/IMPDISP/2
+shear_x
+#   Ifunct       DIR     Iskew   Isensor   Gnod_id     Frame
+         2         X         0         0         5         0
+#            Scale_x             Scale_y              Tstart               Tstop
+                    1                   0                   0                   0
+/GRNOD/NODE/5
+top_nodes
+         5         6         7         8
+#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|
+/END

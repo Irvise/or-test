@@ -121,6 +121,8 @@ The OpenRadioss interface generates three files from a `.mfront` behaviour:
 | list-directed READ | The property READ consumes records until NUPARAM values are read; fewer values in the deck silently swallows the following cards - always provide exactly NUPARAM values |
 | native LAW42 broken | Native Ogden reports I-ENERGY=NaN and stress 0.5 in this build; no native reference for Ogden |
 | EXT-WORK undercounts | Imposed-displacement work is under-accounted for driven nodes (native too); use mfront-vs-native deltas, not the balance |
+| Dynamic sound speed | Behaviours may define @SpeedOfSound (v_sound = ...); it flows through USERBUF and drives the engine dt. Ogden uses a native-LAW42-style eti heuristic. Requesting the consistent tangent via the gb interface instead is NOT safe for Implicit-DSL laws (perturbs their Newton) |
+| VISCMAX | Unused for solid elements (only SPH//VISC paths consume it); solid dt is driven by SOUNDSP |
 | /MAT/USER01 needs ≥1 param | Even for NUPARAM=0 laws (hm_reader quirk) |
 | TETRA10 ITET10=1000 | Default tet10 formulation; USERBUF may need cycle-0 guard |
 
@@ -155,18 +157,57 @@ cd tests/single-element/law44-shear
 - For debug output, rebuild with `-DMFRONT_OR_DEBUG` and set
   `MFRONT_OR_DEBUG=1` before running the engine.
 
+## mfront vs native agreement (TRUE values, measured after the
+## compare.sh E-array bug fix — see below)
+
+**Measurement warning**: the bash arrays in the comparison scripts used
+string subscripts on indexed arrays (`E[mfront]` -> arithmetic index 0),
+so both sides always read the native value and every earlier
+"0.0000% exact" claim was vacuous. Fixed with `declare -A`. The numbers
+below are the first REAL measurements.
+
+| Case | Regime | energy diff | worst stress comp |
+|---|---|---|---|
+| xA5 (lambda=1.5 tension) | confined, Ismstr=1 | ~0.0% | 2.3% |
+| xA10 (lambda=2) | confined, Ismstr=1 | 0.06% | 2.5% |
+| xA20 (lambda=2.67) | confined, Ismstr=1 | 23% | 85% |
+| x300 (lambda=3) | confined, Ismstr=1 | 62% | 174% |
+| x50ts (lambda=1.5) | Ismstr=10 | 13.8% | 20% |
+| x300ts (lambda=3) | Ismstr=10 | 52% | 79% |
+| s200 (gamma=0.6 shear) | Ismstr=1 | 0.8% | 2.1% |
+| s60ts / s200ts | shear, Ismstr=10 | 2.2-2.3% | 100% (zero vs nonzero comp) |
+| x50cs (lambda=0.5 compression) | Ismstr=1 | 0.09% | 0.7% |
+| x50c / x90c (compression) | Ismstr=10 | 18% / 47% | 31-74% |
+
+**Top open issue**: the divergence grows monotonically with deformation
+amplitude and breaks out between lambda=2 and lambda=2.67. At lambda=2.67
+the stress ratio native/mfront = 171/315 = 0.54, close to
+ln(J)/(J-1) = 0.59 — consistent with native LAW2 using a sub-linear
+(logarithmic) volumetric term while the accumulated-strain approach is
+linear in (J-1). Investigating the volumetric/strain-measure conventions
+against native at large strain is the highest-priority correctness task.
+
 ## Robustness / failure-mode test results
 
 | Test | Result |
 |---|---|
-| NaN in stress (NaNProbe.mfront) | Wrapper detects NaN, aborts with element/cycle diagnostics (added to interface after this probe exposed silent propagation) |
-| RK divergence (stiff viscoplasticity, dp0 >> dt) | Wrapper aborts cleanly with DivergenceException + state dump (dt, rdt, strain/stress) |
-| Implicit vs RK head-to-head (implicit-vs-rk/) | Implicit Newton survives stiff viscoplastic ODEs (dp0=5e4-5e5 /s) where explicit rk2 diverges; at dp0=1.0 both agree exactly |
-| Rate sweep (rates/, 5e2-5e5 /s) | mfront vs native identical at all rates; rate factor clearly visible (sigma_z 8.7 vs 77 GPa) |
-| Cyclic load-unload-reload (cyclic/) | per-frame stress agreement ~0.02% typical, ~0.3% at sign reversals (near-zero denominators) |
-| Restart (restart/) | 2-phase run with automatic .rst pickup == single-shot run (identical energy+stress) |
-| Thread determinism (threads/) | -nt 1 vs -nt 4: bit-identical animation files |
-| Erosion (erosion/) | Native LAW44 carries built-in failure (EPS_max/ETA1/ETA2) and can erode; /MAT/USER01 has NO failure fields - user laws cannot signal erosion (Phase 4 TODO). Note: could not trigger erosion with a single fully-confined element. |
+| NaN in stress (NaNProbe.mfront) | Wrapper detects NaN, aborts with element/cycle diagnostics |
+| RK divergence (stiff viscoplasticity, dp0 >> dt) | Wrapper aborts cleanly with DivergenceException + state dump |
+| Implicit vs RK head-to-head (implicit-vs-rk/) | Implicit Newton survives stiff viscoplastic ODEs where explicit rk2 diverges |
+| Rate sweep (rates/, 5e2-5e5 /s) | see the agreement table above; rate factor verified |
+| Cyclic load-unload-reload (cyclic/) | per-frame stress diff ~0.02% typical, ~0.3% at sign reversals (REAL: explicit filenames, unaffected by the E-array bug) |
+| Restart (restart/) | mfront side: restarted == single-shot; NOTE the E-array bug made the old check vacuous, re-verify with the fixed script |
+| Threads (threads/) | -nt 1 vs -nt 4: bit-identical animation files (cmp-based, REAL) |
+| Erosion (erosion/) | Damage-driven OFF deletion works; /FAIL/JOHNSON consumes DPLA; native-only built-in LAW44 failure documented |
+
+## Golden baseline and suite runner
+
+- `tests/baseline/results.txt`: strict golden values (cycles exact,
+  energy/stress within 1e-4 relative, extreme mdiff within 10%)
+- `tests/check_baseline.sh [--update]`: re-runs the case set and diffs;
+  use `--update` ONLY after intended behaviour/interface changes
+- `tests/run_all.sh`: pass/fail summary over the fast subset
+  (~15-20 min); `FULL=1` adds dogbone/tet4
 
 ## Known limitations
 

@@ -1,4 +1,5 @@
 #!/bin/bash
+declare -A E
 export OPENRADIOSS_PATH=/home/fernando/Build/OpenRadioss
 export RAD_CFG_PATH=$OPENRADIOSS_PATH/hm_cfg_files
 export RAD_H3D_PATH=$OPENRADIOSS_PATH/extlib/h3d/lib/linux64
@@ -75,7 +76,7 @@ echo "cycles: p1=$C1 p2=$C2 full=$CF"
 for d in p2 pf; do
   LASTA=$(ls -v $d/mfrontA[0-9][0-9][0-9] 2>/dev/null | tail -1)
   $A2V $LASTA > $d.vtk 2>/dev/null
-  E[$d]=$(grep -aE "^ +[0-9]+ +0\." $d/mfront_0001.out | tail -1 | awk '{print $7}')
+  E[$d]=$(grep -aE "^ +[0-9]+ " $d/mfront_0001.out | tail -1 | awk '{print $7}')
 done
 s1=$(grep -aA3 "TENSORS 3DELEM_Stress" p2.vtk | tail -3 | tr -s ' ' '\n' | grep -v '^$' | tr '\n' ' ')
 s2=$(grep -aA3 "TENSORS 3DELEM_Stress" pf.vtk | tail -3 | tr -s ' ' '\n' | grep -v '^$' | tr '\n' ' ')

@@ -1,0 +1,65 @@
+#!/bin/bash
+# Run the fast test suite and print a pass/fail summary.
+#
+# Usage:
+#   ./run_all.sh           # fast subset (~15-20 min)
+#   FULL=1 ./run_all.sh    # adds dogbone/tet4
+#
+# Per-family runners are used where they exist (rates/run.sh,
+# cyclic/run_cmp.sh, restart/run_restart.sh, threads/run_threads.sh);
+# the single-element families and extreme pairs go through
+# run_metric.sh (which also produces the golden-baseline metrics).
+declare -A STATUS
+HERE="$(cd "$(dirname "$0")" && pwd)"
+
+record() {  # name, rc
+  if [ "$2" -eq 0 ]; then STATUS[$1]="PASS"; else STATUS[$1]="FAIL"; fi
+  printf "%-18s %s\n" "$1" "${STATUS[$1]}"
+}
+
+# --- single-element families + extreme pairs (metrics) -------------------
+for c in kin law44-shear law2-jc maxwell nan-probe extreme-xA5 extreme-s200 \
+         extreme-x50cs; do
+  out=$(timeout 280 "$HERE/run_metric.sh" "$c" 2>&1)
+  rc=$?
+  record "$c" $rc
+  [ $rc -ne 0 ] && echo "$out" | tail -3
+done
+
+# --- rate sweep -----------------------------------------------------------
+out=$(cd "$HERE/single-element/rates" && timeout 900 ./run.sh 2>&1)
+record rates $?
+[ $? -ne 0 ] && echo "$out" | tail -3
+
+# --- cyclic ---------------------------------------------------------------
+out=$(cd "$HERE/single-element/cyclic" && timeout 900 ./run_cmp.sh 2>&1)
+record cyclic $?
+[ $? -ne 0 ] && echo "$out" | tail -3
+
+# --- restart --------------------------------------------------------------
+out=$(cd "$HERE/single-element/restart" && timeout 900 ./run_restart.sh 2>&1)
+record restart $?
+[ $? -ne 0 ] && echo "$out" | tail -3
+
+# --- threads --------------------------------------------------------------
+out=$(cd "$HERE/single-element/threads" && timeout 900 ./run_threads.sh 2>&1)
+record threads $?
+[ $? -ne 0 ] && echo "$out" | tail -3
+
+# --- dogbone (optional) ---------------------------------------------------
+if [ "${FULL:-0}" = "1" ]; then
+  out=$(cd "$HERE/dogbone/tet4" && timeout 900 \
+        ../../run_test.sh ../../behaviours/CowperSymondsPlasticity.mfront \
+        mfront_0000.rad mfront_0001.rad . 2>&1)
+  record dogbone-tet4 $?
+  [ $? -ne 0 ] && echo "$out" | tail -3
+fi
+
+# --- summary --------------------------------------------------------------
+echo "---------------------------"
+fails=0
+for k in "${!STATUS[@]}"; do
+  [ "${STATUS[$k]}" = "FAIL" ] && fails=$((fails+1))
+done
+echo "cases: ${#STATUS[@]}  failed: $fails"
+[ "$fails" -eq 0 ]

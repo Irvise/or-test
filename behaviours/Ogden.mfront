@@ -15,6 +15,7 @@ mu.setGlossaryName("ShearModulus");
 K.setGlossaryName("BulkModulus");
 
 @LocalVariable StiffnessTensor dS_dC;
+@LocalVariable real      eti;
 
 @Integrator{
   const auto a   = alpha/2;
@@ -53,6 +54,22 @@ K.setGlossaryName("BulkModulus");
   const StressStensor Si = mu*c*iJb*((fv*diJb_dC+(iJb/a)*df_dC));
   // The Cauchy Stress
   sig = convertSecondPiolaKirchhoffStressToCauchyStress(Sv+Si,F1);
+  // current deviatoric modulus factor (native LAW42 heuristic):
+  // CII_i = mu*a*(lambda_i^a + mean(lambda^a)) on the isochoric
+  // principal stretches, eti = max(1, 0.405/mu*max(CII)) — never
+  // below the reference modulus so the sound speed can only grow
+  {
+    const auto iJth = 1/cbrt(I3);
+    const auto l0 = std::sqrt(vp(0))*iJth;
+    const auto l1 = std::sqrt(vp(1))*iJth;
+    const auto l2 = std::sqrt(vp(2))*iJth;
+    const auto lam0 = std::pow(l0,a);
+    const auto lam1 = std::pow(l1,a);
+    const auto lam2 = std::pow(l2,a);
+    const auto amax = (lam0+lam1+lam2)/3;
+    const auto cii  = mu*a*std::max(std::max(lam0+amax,lam1+amax),lam2+amax);
+    eti = std::max(real(1), 0.405/mu*cii);
+  }
   if(computeTangentOperator_){
     const auto d2I3_dC2   = computeDeterminantSecondDerivative(C);
     /* volumetric part */
@@ -77,4 +94,11 @@ K.setGlossaryName("BulkModulus");
 
 @TangentOperator<DS_DC>{
   Dt = dS_dC;
+}
+
+// dynamic sound speed (mirrors native LAW42): the longitudinal wave
+// modulus K + 4/3*mu*eti grows with the deformation, is never below
+// the reference value, and is divided by the reference density
+@SpeedOfSound{
+  v_sound = sqrt((K + 4*mu*eti/3)/rho_m0);
 }
