@@ -203,11 +203,21 @@ against native at large strain is the highest-priority correctness task.
 ## Performance benchmark (tests/bench/)
 
 `bench.sh` compares native laws vs MFront equivalents on identical decks
-(same cycle counts): cube10 (1000 hexa, JCRK vs LAW2) and dogbone
-(12k tet4, CowperSymonds vs LAW44). Result: MFront user laws cost
-~5-6x the native law in ENGINE time (state marshalling through the C
-wrapper + generic-behaviour dispatch vs inlined vectorized Fortran);
-starter time unaffected. Details in tests/bench/README.md.
+(same cycle counts). perf profile evidence: ~53% of engine time is the
+implicit law's 7x7 Newton solver; wrapper/gb marshalling is only ~7.7%.
+The gap is the integration ALGORITHM:
+
+| case | law | native | mfront | ratio |
+|---|---|---|---|---|
+| cube10 (1000 hexa) | JCRK (rk54) vs LAW2 | 0.44s | 2.20s | 5.0x |
+| dogbone (12k tet4) | CowperSymonds (implicit Newton) vs LAW44 | 2.60s | 16.67s | 6.4x |
+| dogbone (12k tet4) | CSRK (explicit rk2) vs LAW44 | 2.60s | 4.66s | 1.8x |
+
+CSRK.mfront (explicit Cowper-Symonds, rk2) agrees with the implicit law
+to 0.05% and tracks native LAW44 more closely. Guidance: prefer explicit
+RungeKutta laws for performance; exponential overstress forms (JC VP=1)
+are too stiff for rk2 (JCRK2 NaN'd, caught by the interface NaN check)
+and need rk54. Batch integration would recover only ~5% - not worth it.
 
 ## MTest cross-validation (tests/mtest/)
 
