@@ -1,0 +1,66 @@
+@Behaviour CSNative;
+@Author irvise;
+@Date 2026;
+@Interface OpenRadioss;
+@ModellingHypothesis Tridimensional;
+@Library CSNative;
+@Description{
+  Cowper-Symonds viscoplasticity implemented with the same one-pass
+  closed-form radial return as native Radioss LAW44 (sigeps44):
+  elastic DEVIATORIC predictor, rate factor from the strain-rate
+  tensor over the step (VP=1 convention), yield at the old equivalent
+  plastic strain, single-pass return. No Newton, no sub-stages.
+  The volumetric response is handled by the native-consistent
+  volumetric strain mu = 1 - RHO/RHO0 supplied by the interface.
+}
+@UseQt true;
+@ProvidesSymmetricTangentOperator;
+@MaterialProperty stress young;
+young.setGlossaryName("YoungModulus");
+@MaterialProperty real nu;
+nu.setGlossaryName("PoissonRatio");
+@Parameter stress ya = 180.;
+@Parameter stress yb = 450.;
+@Parameter real yn = 0.5;
+@Parameter strainrate cs_c = 400.;
+@Parameter real cs_p = 5.;
+@StateVariable real p;
+p.setGlossaryName("EquivalentPlasticStrain");
+@StateVariable Stensor evp;
+@LocalVariable stress lambda;
+@LocalVariable stress mu;
+@Includes{
+#include"TFEL/Material/Lame.hxx"
+}
+@Integrator{
+  using namespace tfel::material::lame;
+  lambda = computeLambda(young,nu);
+  mu     = computeMu(young,nu);
+  // elastic trial on the elastic strain state (eto - evp) plus the
+  // increment; the volumetric part of the strain is the
+  // native-consistent measure mu = 1 - RHO/RHO0 supplied by the
+  // interface (native: SIG -= K*AMU with AMU = -mu)
+  const auto eel = eto + deto - evp;
+  sig = lambda*trace(eel)*StrainStensor::Id()+2*mu*eel;
+  // equivalent strain rate from the strain increment over the step
+  // (VP=1 convention: the rate factor uses the strain-rate tensor)
+  const auto eqrate = std::sqrt(2.f/3.f*(deto|deto))/dt;
+  // rate factor: RQ = 1 + (eqrate/cs_c)^(1/cs_p)
+  const auto rq = 1 + pow(eqrate/cs_c, 1/cs_p);
+  // yield at the OLD equivalent plastic strain
+  const auto sy = (ya + yb*pow(max(p, real(0)), yn))*rq;
+  // one-pass closed-form radial return (deviatoric only)
+  const auto seq = sigmaeq(sig);
+  const auto rratio = sy/seq;
+  const auto r = (rratio < real(1)) ? real(rratio) : real(1);
+  const auto dpla = (1-r)*seq/(3*mu);
+  const auto hydro = (trace(eel)/3)*(3*lambda+2*mu);
+  sig = eval(r*deviator(sig) + hydro*StrainStensor::Id());
+  if (r < real(1)) {
+    evp += 1.5*dpla*deviator(sig)/seq;
+  }
+  p += dpla;
+  if(computeTangentOperator_){
+    Dt = lambda*Stensor4::IxI()+2*mu*Stensor4::Id();
+  }
+}

@@ -206,6 +206,50 @@ difference (implicit Newton + rate treatment vs native LAW44); CSRK
 | Threads (threads/) | -nt 1 vs -nt 4: bit-identical animation files (cmp-based, REAL) |
 | Erosion (erosion/) | Damage-driven OFF deletion works; /FAIL/JOHNSON consumes DPLA; native-only built-in LAW44 failure documented |
 
+## Native-parity law authoring (the performance answer)
+
+Native Radioss laws integrate with a ONE-PASS closed-form radial return
+(m2law.F/sigeps44.F): elastic DEVIATORIC predictor (the volumetric part
+of the strain rate is stripped and the pressure applied from the density
+ratio), rate factor evaluated ONCE from the strain-rate tensor
+(MSTRAIN_RATE, VP=1), yield at the OLD plastic strain, single-pass
+return R=min(1,YLD/VM), PLA += (1-R)*VM/(3G). No Newton, no sub-stages,
+vectorized block Fortran.
+
+MFront's Implicit (Newton) and RungeKutta (multi-stage ODE) DSLs do
+2-6x this work per element by design. For native-parity performance,
+author the law in the DEFAULT DSL with the closed-form return hand
+written in @Integrator (CSNative.mfront):
+
+- elastic trial on the elastic strain state (eto+deto-evp); the
+  interface's native-consistent volumetric measure (mu = 1-RHO/RHO0)
+  makes the law's K*mu equal native's -K*AMU pressure exactly
+- eqrate = sqrt(2/3*(deto|deto))/dt (the strain-rate tensor over the
+  step); RQ = 1+(eqrate/cs_c)^(1/cs_p) with cs_c declared as
+  @Parameter strainrate (dimensionless ratio in pow)
+- R = min(1, sy/seq) via ternary (quantity-aware); the return scales
+  ONLY the deviatoric part; the hydrostatic K*trace(eel)/3 is added
+  back unscaled (native applies R before the pressure)
+- evp += 1.5*dpla*deviator(sig)/seq guarded by `if (r < 1)` (seq=0 in
+  elastic steps -> 0/0 NaN otherwise)
+- quantity gotchas: pow() requires dimensionless args (use
+  @Parameter strainrate/real types so ratios are dimensionless);
+  quantity min() overloads don't mix with double literals (use
+  ternaries); materialize stensor Exprs with eval()
+
+Results (dogbone tet4, 1001 cycles): native 2.60s, CSNative 3.63s
+(1.4x), agreement 1.0% energy / 2.4% probe stress. tet10: native 12.6s,
+CSNative 16.5s (1.3x), 0.8% energy. The remaining 1.3-1.4x is the
+per-element dispatch (mfront_gb::integrate machinery vs native's
+block-vectorized loops) — near parity achieved.
+
+| implementation | native | ratio |
+|---|---|---|
+| implicit Newton (dogbone) | 2.60s | 6.4x |
+| CSRK rk54 (dogbone) | 2.60s | 3.4x |
+| CSNative closed-form (dogbone) | 2.60s | 1.4x |
+| CSNative closed-form (tet10) | 12.6s | 1.3x |
+
 ## Performance benchmark (tests/bench/)
 
 `bench.sh` compares native laws vs MFront equivalents on identical decks

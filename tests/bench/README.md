@@ -10,6 +10,7 @@ dt) so the engine-time ratio is the per-call cost of the law.
 | dogbone | ~12k tet4, 1001 cyc | CowperSymonds (implicit Newton) vs /MAT/LAW44 | 2.60s | 16.67s | **6.4x** |
 | dogbone | ~12k tet4, 1001 cyc | CSRK (explicit rk2) vs /MAT/LAW44 | 2.60s | 4.66s | **1.8x** |
 | dogbone | ~12k tet4, 1001 cyc | CSRK (explicit rk54) vs /MAT/LAW44 | 2.60s | 8.84s | **3.4x** |
+| dogbone | ~12k tet4, 1001 cyc | CSNative (closed-form, Default DSL) vs /MAT/LAW44 | 2.60s | 3.63s | **1.4x** |
 
 Single thread (OMP_NUM_THREADS=1). Profile evidence (perf, dogbone
 mfront run): 52.9% of engine time is the implicit law's 7x7 Newton
@@ -28,9 +29,8 @@ by the interface NaN check).
 
 TETRA10 re-benchmark (post volumetric fix, dogbone tet10 ~12k TETRA10,
 1001 cycles): native LAW44 12.6s; CowperSymonds implicit 59.6s (4.7x);
-CSRK rk54 33.5s (2.7x) — agreement vs native: implicit 0.000% energy,
-CSRK 1.5% (probe-element stress within 7.8%). The sub-stepping penalty
-persists on tet10; tet4 remains the fast validation mesh.
+CSRK rk54 33.5s (2.7x); CSNative closed-form 16.5s (1.3x) — agreement
+vs native: implicit 0.000% energy, CSNative 0.8% (probe stress 3.3%).
 
 Restart continuity (single-element/restart/run_restart.sh): restarted
 runs are bit-identical to single-shot for BOTH mfront (JCRK) and native
