@@ -1,0 +1,192 @@
+# OpenRadioss / MFront Interface — Test Suite
+
+This directory contains the validation suite for the MFront → OpenRadioss
+user material law interface (`mfront/src/OpenRadiossInterface.cxx` in the
+TFEL tree, branch `734-openradioss-finite-strain`). It compares MFront
+user laws against native Radioss laws on identical decks, checks failure
+modes, measures performance, and guards against regressions with a
+golden baseline.
+
+**Start here if you are new**: read [AGENTS.md](AGENTS.md) for the
+interface internals and findings, then this README for how to run and
+extend the tests.
+
+## Requirements
+
+- MFront built with the OpenRadioss interface (`tfel-build/mfront/src/mfront`)
+- OpenRadioss starter/engine + `userlib_sdk` (`OPENRADIOSS_PATH` env var)
+- `gmsh` (only for regenerating meshes), `anim_to_vtk` (shipped with OpenRadioss)
+- python3 (the shared analysis tool)
+
+Environment defaults are set inside the scripts; override with
+`OPENRADIOSS_PATH`, `RAD_USERLIB_SDK_PATH`, `MFRONT_BIN` if your layout
+differs.
+
+## Directory layout
+
+```
+run_test.sh (repo root)   the 4-phase runner:
+                          behaviour -> user library -> starter -> engine
+run_all.sh                pass/fail summary over the fast subset (~15 min)
+check_baseline.sh         golden-baseline regression check (--update to regenerate)
+run_metric.sh             one case -> one metrics line (used by the baseline)
+tools/mfrontrun.py        THE shared analysis tool (see below)
+baseline/results.txt      golden values (cycles / energy / stress per case)
+
+behaviours/               MFront behaviour files (shared across tests)
+  ElasticTest.mfront                linear elasticity (small-strain regression)
+  CowperSymondsPlasticity.mfront    LAW44-equivalent, Implicit DSL (Newton)
+  JCRK.mfront                       LAW2-equivalent, RungeKutta DSL (rk54)
+  JohnsonCookPlasticity.mfront      LAW2-equivalent, Implicit DSL
+  CSRK.mfront                       Cowper-Symonds, RungeKutta (rk54; default
+                                    after tet10 stage-overflow NaNs with rk2)
+  CSNative.mfront                   Cowper-Symonds, Default DSL, one-pass
+                                    closed-form radial return (native parity)
+  JCRK-500 / JohnsonCook-500        dp0=5e4 variants for implicit-vs-rk
+  GeneralizedMaxwell.mfront         viscoelasticity (finite-strain law)
+  Ogden.mfront                      hyperelasticity (finite-strain law,
+                                    Python-validated, has @SpeedOfSound)
+  NaNProbe.mfront                   failure probe: NaN stress above a strain
+                                    threshold (not a physical law)
+
+single-element/           single 8-node brick cases (fast, diagnostic)
+  kin/                ElasticTest regression (mfront only)
+  law44-shear/        Cowper-Symonds, pure shear (mfront vs LAW44 pair)
+  law2-jc/            JCRK, confined tension+shear (mfront vs LAW2 pair)
+  maxwell/            GeneralizedMaxwell (mfront only)
+  ogden-fs/           Ogden, Ismstr=10 (mfront only; native LAW42 broken in
+                      this build) + x10/ x15/ tension and c50/ c75/ compression
+  extreme/            amplitude-sweep pairs (mfront vs native decks):
+                      xA5/xA10/xA20/x300 tension, x50ts/x300ts Ismstr=10,
+                      s200/s60ts/s200ts shear, x50c/x90c/x50cs compression
+                      cmp_pair.sh: run both sides + compare
+  rates/              strain-rate sweep 5e2..5e5 /s (run.sh)
+  cyclic/             load-unload-reload, per-frame stress diff (run_cmp.sh)
+  restart/            2-phase .rst restart vs single-shot, mfront+native
+                      control (run_restart.sh)
+  threads/            -nt 1 vs -nt 4 bit-identical check (run_threads.sh)
+  nan-probe/          NaN stress -> clean abort check
+  implicit-vs-rk/     implicit Newton vs RungeKutta head-to-head decks
+  erosion/            single-element erosion decks (mfront vs native pairs)
+  erosion-block/      2x2x2 gmsh block: /FAIL/JOHNSON consumes the law's
+                      DPLA and erodes 3 of 8 elements mid-run (README inside)
+
+dogbone/                  3D tensile sample (Gmsh meshes)
+  tet4/               ~12k first-order tets (fast benchmark mesh)
+  tet10/              second-order tets (realistic-mesh stress test)
+bench/                  native-vs-mfront performance benchmark (bench.sh)
+mtest/                  cross-validation through MTest's generic interface
+```
+
+## Running tests
+
+```bash
+cd tests
+
+# everything fast (~15-20 min), with a pass/fail summary
+./run_all.sh
+
+# one case (behaviour + decks must be in the case dir)
+./run_test.sh behaviours/JCRK.mfront \
+  single-element/law2-jc/mfront_0000.rad \
+  single-element/law2-jc/mfront_0001.rad \
+  some/work/dir
+
+# one mfront-vs-native comparison
+cd single-element/extreme
+./cmp_pair.sh xA5 ../../behaviours/JCRK.mfront
+
+# guard against regressions (strict; exits non-zero on drift)
+./check_baseline.sh
+
+# regenerate the baseline AFTER an intended interface/law change
+./check_baseline.sh --update
+```
+
+`MAXTIME=<seconds> ./run_test.sh ...` adds a wall-clock guard (recommended
+for long decks; the runner aborts if the engine exceeds it).
+
+## Analysing results: tools/mfrontrun.py
+
+One stable CLI shared by every script — use it directly for any ad-hoc
+analysis instead of writing throwaway parsers:
+
+```bash
+# one-line metrics of a run (cycles, final I-ENERGY, last-frame stress)
+tools/mfrontrun.py metrics <dir>/mfront_0001.out <dir>/mfrontA010
+
+# mfront vs native comparison (energy %, worst stress component %,
+# CHECK flag when over tolerance)
+tools/mfrontrun.py pair mfront_0001.out native_0001.out mfront_dir mfront native_dir native
+
+# metrics table for every *_0001.out under a tree
+tools/mfrontrun.py runs .
+
+# per-frame stress comparison between two animation series (cyclic tests)
+tools/mfrontrun.py frames mfront_anim mfront native_anim native
+
+# restart continuity (cycle counts of full vs p1 vs p2)
+tools/mfrontrun.py boundary full_0001.out p1_0001.out p2_0001.out
+```
+
+Metric conventions (the contract the baseline depends on):
+
+- **cycles**: `TOTAL NUMBER OF CYCLES` of the run
+- **energy**: `I-ENERGY` of the last cycle-table row (rows are identified
+  by `NODE`/`SOLID` and >= 12 fields)
+- **stress**: 9-component element stress of the last animation frame,
+  extracted via `anim_to_vtk`
+- **stress diffs** are normalised by the max |stress| component, so
+  zero-vs-noise components never produce spurious percentages
+- `pair` flags `CHECK` when the energy or stress diff exceeds 5%
+
+## Test-case conventions
+
+- mfront-vs-native pairs are deck sets named `mfront_<case>_0000.rad` and
+  `native_<case>_0000.rad` (+ `_0001.rad` engine decks)
+- the engine deck's `/RUN/<root>/1` root must match the starter deck's
+  file prefix (restart runs additionally rely on the automatic `.rst`
+  pickup — there is no /RESTART keyword)
+- the `/PART` line is `<prop_id> <mat_id> 0` (gmsh-exported meshes use the
+  set id as the part id)
+- `/BRICK` lines carry the element id as their first field
+- FUNCT data lines are fixed-format (20-char fields); a field-width error
+  silently corrupts the ramp
+- decks use ONE `/IMPDISP` per direction on distinct node groups (two
+  IMPDISP cards on the same group are fragile)
+- GMT meshes: `gmsh -3 block.geo -o deck_0000.rad -format rad`; the
+  exporter's set ids double as part ids; strip unused /SHELL sets
+
+## What the tests have established
+
+See AGENTS.md for the full findings; the headline results:
+
+- **volumetric formulation**: strain-based laws must receive the
+  native-consistent volumetric measure (`mu = 1 - RHO/RHO0`), not the
+  accumulated corotational volumetric strain (~ln J) — the interface does
+  this automatically; without it, pressures diverge by ln(J)/(J-1)
+  beyond lambda~2
+- **agreement**: all JC-law cases agree with native to <=0.2% energy /
+  <=0.02% stress at all tested deformations (lambda up to 3, compression
+  to lambda=0.1, Ismstr=1 and 10); Cowper-Symonds shear cases 0.8-2.3%
+  (law-level rate-treatment difference)
+- **performance**: the integration algorithm dominates — implicit Newton
+  6.4x native, RungeKutta rk54 3.4x, one-pass closed-form (Default DSL)
+  1.4x native; see bench/README.md
+- **failure modes**: NaN stress and RK divergence abort cleanly with
+  diagnostics; erosion via DPLA (native /FAIL) and OFF (Broken/Damage
+  state variables) works, including partial multi-element erosion
+- **restart**: bit-exact continuation for both user-law and native paths
+- **threads**: bit-identical results with -nt 1 and -nt 4
+
+## Adding a new case
+
+1. Create a directory with the deck pair (`mfront_<case>_000{0,1}.rad`
+   and/or `native_<case>_000{0,1}.rad`); generate meshes with gmsh
+   (`-format rad`) when needed
+2. Run both sides with `run_test.sh` and compare with
+   `tools/mfrontrun.py pair`
+3. If the case belongs in the golden baseline, add its name to the case
+   list in `check_baseline.sh` (and `run_metric.sh` if it needs a
+   dispatch entry) and run `./check_baseline.sh --update`
+4. Document the case in this README and in AGENTS.md
