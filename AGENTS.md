@@ -200,6 +200,14 @@ against native at large strain is the highest-priority correctness task.
 | Threads (threads/) | -nt 1 vs -nt 4: bit-identical animation files (cmp-based, REAL) |
 | Erosion (erosion/) | Damage-driven OFF deletion works; /FAIL/JOHNSON consumes DPLA; native-only built-in LAW44 failure documented |
 
+## MTest cross-validation (tests/mtest/)
+
+The CowperSymonds law is also exercised through MTest's generic
+interface (independent driver). Both strain-driven cases run SUCCESS.
+The analytic reference script (analytic_check.py) is approximate and
+currently disagrees with mtest — refining it is open work; do not gate
+on its numbers.
+
 ## Golden baseline and suite runner
 
 - `tests/baseline/results.txt`: strict golden values (cycles exact,

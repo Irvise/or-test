@@ -1,0 +1,5 @@
+@ModellingHypothesis 'Tridimensional';
+@Behaviour<generic> 'src/libBehaviour.so' 'CowperSymondsPlasticity';
+@ExternalStateVariable 'Temperature' 293.15;
+@ImposedStrain<function> 'EXX' '0.5*t/1e-3';
+@Times {0., 1e-3 in 100};
