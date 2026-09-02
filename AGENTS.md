@@ -157,41 +157,51 @@ cd tests/single-element/law44-shear
 - For debug output, rebuild with `-DMFRONT_OR_DEBUG` and set
   `MFRONT_OR_DEBUG=1` before running the engine.
 
-## Volumetric formulation fix (CRITICAL, fixed)
+## Volumetric formulation divergence (TOP OPEN ISSUE)
 
-Native Radioss solid laws never integrate the volumetric strain: the
-element routine removes the volumetric part of the strain rate
-(m2law.F: DAV = -mean(D)), the law works deviatorically, and the
-pressure is applied from the density ratio: SIG -= K*AMU with
-AMU = RHO/RHO0 - 1 = J - 1 (srho3.F). Feeding a strain-based MFront law
-the accumulated corotational strain (whose volumetric part tends to
-ln(J)) made its pressure diverge from native beyond lambda~2
-(breakdown between lambda=2 and 2.67: 23-62% energy error).
+Native Radioss solid laws never integrate volumetric strain: the element
+routine strips the volumetric part of the strain rate (m2law.F:
+DAV = -mean(D)) and the pressure is applied from the density ratio
+(SIG -= K*AMU, AMU = RHO/RHO0 - 1 = J - 1, srho3.F). Strain-based MFront
+laws receive accumulated corotational strain whose volumetric part tends
+to ln(J): the pressures diverge by ln(J)/(J-1) at large stretch.
 
-FIX (interface-side, strain-based laws only): the accumulated strain
-stored/passed to the law keeps the accumulated DEVIATORIC part, but its
-volumetric part is replaced by mu = 1 - RHO/RHO0 (= -AMU, so the law's
-linear elastic response K*mu equals native's SIG -= K*AMU). Finite
-strain laws (Ogden) are untouched (they manage volumetric response
-internally and are Python-validated).
+Measured divergence (law2-jc family, mfront vs native):
+- Ismstr=1: xA10 (lambda=2) 0.056% OK; xA20 (lambda=2.67) 23%; x300
+  (lambda=3) 62%; x50c/x90c compression 18-47%
+- Ismstr=10: x50c 18%, x90c 47%, x300ts 52%
 
-Post-fix agreement (energy diff / worst stress comp, normalised by the
-max |stress| component):
+FIX ATTEMPTS (both REVERTED — see tfel git history):
+1. accumulation+mu-replacement (mu = 1-RHO/RHO0 forced as the
+   accumulated volumetric measure): fixed tension to 0.19% and
+   compression... initially validated 0.08-0.19% across the sweep, but
+   the source was LOST by an uncommitted-checkout mistake and the
+   faithful re-application produced WRONG results on compression
+   (x50c 4x energy) — the original validated source is unrecoverable.
+2. increment-passing (det = DEPS directly, no accumulation): correct
+   under Ismstr=1 but 18-52% divergences under Ismstr=10.
 
-| Case | Regime | energy | stress |
-|---|---|---|---|
-| xA5 (lambda=1.5) | confined tension | 0.000% | 0.012% |
-| xA10 (lambda=2) | confined tension | 0.042% | 0.012% |
-| xA20 (lambda=2.67) | confined tension | 0.138% | 0.011% |
-| x300 (lambda=3) | confined tension | 0.192% | 0.014% |
-| x50ts / x300ts | Ismstr=10 | 0.000/0.045% | 0.015/0.016% |
-| x50c / x90c / x50cs | compression | 0.08-0.16% | 0.012-0.017% |
-| s200 (gamma=0.6 shear) | Ismstr=1 | 0.81% | 0.082% |
-| s60ts / s200ts | shear, Ismstr=10 | 2.2-2.3% | 2.1-2.3% |
+KEY EMPIRICAL FACTS for the next attempt (verified with debug prints):
+- USERBUF%EPSXX..ZZ (engine-accumulated strain) IS available to user
+  laws and is physically consistent (rotated, per-ISMSTR semantics)
+- USERBUF%FPS is ZERO for user laws unless Ismstr=10/12 (engine fills
+  it only for those flags; finite-strain laws REQUIRE Ismstr=10/12)
+- under Ismstr=4 (the DEFAULT), DEPS increments are clean physical
+  values, but the element auto-switches formulation mid-run (~2%
+  accumulated strain) and user-law DEPS_xy becomes exactly 0 after the
+  switch while native LAW2 keeps shearing — an engine/SDK-bridge
+  behavior for user laws under the auto-switching flag
+- native LAW2/LAW44 give IDENTICAL results under Ismstr=1, 2 and 4 on
+  the law2-jc path (2.077e7 all three) — the flag choice does not
+  affect the native law, only the user-law path diverges
 
-The residual 2% on the CowperSymonds shear cases is the known law-level
-difference (implicit Newton + rate treatment vs native LAW44); CSRK
-(rk2) gives 1.0% on s200. JCRK cases agree to <=0.2% energy everywhere.
+NEXT ATTEMPT DESIGN (not yet implemented): pass USERBUF%EPSXX (the
+engine-maintained accumulated strain) directly as the law's total
+strain (s0 = prev EPS, s1 = cur EPS — needs a 6-slot UVAR cache of the
+previous engine EPS or the bridge delta), apply the mu-volumetric
+replacement ONLY to the hydrostatic part of the law's returned stress
+(sig = deviator(sig_law) - K*AMU*I), and validate the full matrix
+under Ismstr=1, 4 AND 10 before committing.
 
 ## Robustness / failure-mode test results
 
