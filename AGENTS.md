@@ -157,35 +157,41 @@ cd tests/single-element/law44-shear
 - For debug output, rebuild with `-DMFRONT_OR_DEBUG` and set
   `MFRONT_OR_DEBUG=1` before running the engine.
 
-## mfront vs native agreement (TRUE values, measured after the
-## compare.sh E-array bug fix — see below)
+## Volumetric formulation fix (CRITICAL, fixed)
 
-**Measurement warning**: the bash arrays in the comparison scripts used
-string subscripts on indexed arrays (`E[mfront]` -> arithmetic index 0),
-so both sides always read the native value and every earlier
-"0.0000% exact" claim was vacuous. Fixed with `declare -A`. The numbers
-below are the first REAL measurements.
+Native Radioss solid laws never integrate the volumetric strain: the
+element routine removes the volumetric part of the strain rate
+(m2law.F: DAV = -mean(D)), the law works deviatorically, and the
+pressure is applied from the density ratio: SIG -= K*AMU with
+AMU = RHO/RHO0 - 1 = J - 1 (srho3.F). Feeding a strain-based MFront law
+the accumulated corotational strain (whose volumetric part tends to
+ln(J)) made its pressure diverge from native beyond lambda~2
+(breakdown between lambda=2 and 2.67: 23-62% energy error).
 
-| Case | Regime | energy diff | worst stress comp |
+FIX (interface-side, strain-based laws only): the accumulated strain
+stored/passed to the law keeps the accumulated DEVIATORIC part, but its
+volumetric part is replaced by mu = 1 - RHO/RHO0 (= -AMU, so the law's
+linear elastic response K*mu equals native's SIG -= K*AMU). Finite
+strain laws (Ogden) are untouched (they manage volumetric response
+internally and are Python-validated).
+
+Post-fix agreement (energy diff / worst stress comp, normalised by the
+max |stress| component):
+
+| Case | Regime | energy | stress |
 |---|---|---|---|
-| xA5 (lambda=1.5 tension) | confined, Ismstr=1 | ~0.0% | 2.3% |
-| xA10 (lambda=2) | confined, Ismstr=1 | 0.06% | 2.5% |
-| xA20 (lambda=2.67) | confined, Ismstr=1 | 23% | 85% |
-| x300 (lambda=3) | confined, Ismstr=1 | 62% | 174% |
-| x50ts (lambda=1.5) | Ismstr=10 | 13.8% | 20% |
-| x300ts (lambda=3) | Ismstr=10 | 52% | 79% |
-| s200 (gamma=0.6 shear) | Ismstr=1 | 0.8% | 2.1% |
-| s60ts / s200ts | shear, Ismstr=10 | 2.2-2.3% | 100% (zero vs nonzero comp) |
-| x50cs (lambda=0.5 compression) | Ismstr=1 | 0.09% | 0.7% |
-| x50c / x90c (compression) | Ismstr=10 | 18% / 47% | 31-74% |
+| xA5 (lambda=1.5) | confined tension | 0.000% | 0.012% |
+| xA10 (lambda=2) | confined tension | 0.042% | 0.012% |
+| xA20 (lambda=2.67) | confined tension | 0.138% | 0.011% |
+| x300 (lambda=3) | confined tension | 0.192% | 0.014% |
+| x50ts / x300ts | Ismstr=10 | 0.000/0.045% | 0.015/0.016% |
+| x50c / x90c / x50cs | compression | 0.08-0.16% | 0.012-0.017% |
+| s200 (gamma=0.6 shear) | Ismstr=1 | 0.81% | 0.082% |
+| s60ts / s200ts | shear, Ismstr=10 | 2.2-2.3% | 2.1-2.3% |
 
-**Top open issue**: the divergence grows monotonically with deformation
-amplitude and breaks out between lambda=2 and lambda=2.67. At lambda=2.67
-the stress ratio native/mfront = 171/315 = 0.54, close to
-ln(J)/(J-1) = 0.59 — consistent with native LAW2 using a sub-linear
-(logarithmic) volumetric term while the accumulated-strain approach is
-linear in (J-1). Investigating the volumetric/strain-measure conventions
-against native at large strain is the highest-priority correctness task.
+The residual 2% on the CowperSymonds shear cases is the known law-level
+difference (implicit Newton + rate treatment vs native LAW44); CSRK
+(rk2) gives 1.0% on s200. JCRK cases agree to <=0.2% energy everywhere.
 
 ## Robustness / failure-mode test results
 

@@ -33,7 +33,8 @@ python3 - <<PY
 e1,e2=${E[mfront]},${E[native]}
 d=abs(e1-e2)/max(abs(e2),1e-30)*100
 s1="${S[mfront]}".split(); s2="${S[native]}".split()
-diffs=[abs(float(a)-float(b))/max(abs(float(b)),1e-30)*100 for a,b in zip(s1,s2) if float(b)!=0 or float(a)!=0]
+mxab = max([max(abs(float(a)),abs(float(b))) for a,b in zip(s1,s2)] or [0])
+diffs=[abs(float(a)-float(b))/max(abs(float(b)),1e-30)*100 for a,b in zip(s1,s2) if max(abs(float(a)),abs(float(b))) > 1e-9*mxab]
 mx=max(diffs) if diffs else 0.0
 print(f"$P: cycles mfront=${CYC[mfront]} native=${CYC[native]} | "
       f"I-ENERGY {e1:.6g} vs {e2:.6g} (diff {d:.4f}%) | "
