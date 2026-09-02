@@ -1,0 +1,82 @@
+#!/bin/bash
+# Performance benchmark: native Radioss laws vs their MFront equivalents.
+#
+# Cases (identical decks except the material card):
+#   cube10  : 10x10x10 hex cube (1000 bricks), JCRK (MFront LAW2-equivalent,
+#             RungeKutta) vs native /MAT/LAW2 (Johnson-Cook)
+#   dogbone : 12k tet4 tension sample, CowperSymonds (MFront LAW44-equivalent,
+#             implicit Newton) vs native /MAT/LAW44
+#
+# Metrics: STARTER/ENGINE runtimes as printed in the _0001.out listings,
+# plus wall clock. The user-library build time is reported separately
+# (one-off cost per simulation).
+declare -A RES
+HERE="$(cd "$(dirname "$0")" && pwd)"
+export BENCH_DIR="$HERE"
+R="$HERE/../../run_test.sh"
+BEH="$HERE/../../behaviours"
+
+# --- cube10: JCRK vs LAW2 ------------------------------------------------
+cd "$HERE" || exit 1
+t0=$(date +%s.%N)
+for side in mfront native; do
+  rm -rf wk_cube_$side && mkdir wk_cube_$side && cd wk_cube_$side
+  cp ../${side}_cube_0000.rad ${side}_0000.rad
+  cp ../${side}_cube_0001.rad ${side}_0001.rad
+  B=$BEH/JCRK.mfront
+  timeout 280 $R "$B" ${side}_0000.rad ${side}_0001.rad . > run.log 2>&1
+  [ $? -ne 0 ] && { echo "cube10 $side FAILED:"; tail -3 run.log; exit 1; }
+  E[$side]=$(grep -a "ENGINE RUNTIME" ${side}_0001.out | grep -oE "[0-9]+\.[0-9]+" | head -1)
+  S[$side]=$(grep -a "STARTER RUNTIME" ${side}_0001.out | grep -oE "[0-9]+\.[0-9]+" | head -1)
+  CYC[$side]=$(grep -a "TOTAL NUMBER OF CYCLES" ${side}_0001.out | grep -oE "[0-9]+" | tail -1)
+  cd ..
+done
+t1=$(date +%s.%N)
+RES[cube10_wall]=$t1-$t0
+# --- dogbone: CowperSymonds vs LAW44 --------------------------------------
+cd "$HERE/../dogbone/tet4" || exit 1
+for side in mfront native; do
+  rm -rf wk_bench_$side && mkdir wk_bench_$side && cd wk_bench_$side
+  cp ../${side}_0000.rad ${side}_0000.rad
+  cp ../${side}_0001.rad ${side}_0001.rad
+  cp ../*.rad . 2>/dev/null || true
+  B=$BEH/CowperSymondsPlasticity.mfront
+  timeout 280 $R "$B" ${side}_0000.rad ${side}_0001.rad . > run.log 2>&1
+  [ $? -ne 0 ] && { echo "dogbone $side FAILED:"; tail -3 run.log; exit 1; }
+  E[$side]=$(grep -a "ENGINE RUNTIME" ${side}_0001.out | grep -oE "[0-9]+\.[0-9]+" | head -1)
+  S[$side]=$(grep -a "STARTER RUNTIME" ${side}_0001.out | grep -oE "[0-9]+\.[0-9]+" | head -1)
+  CYC[$side]=$(grep -a "TOTAL NUMBER OF CYCLES" ${side}_0001.out | grep -oE "[0-9]+" | tail -1)
+  cd ..
+done
+
+python3 - <<'PY'
+import subprocess
+# extract measured values by re-reading the run dirs (bash arrays with string
+# subscripts would collapse; read the files instead)
+import glob, os, re
+import os as _os
+BENCH = _os.environ['BENCH_DIR']
+def grab(pat):
+    out = {}
+    for d in glob.glob(os.path.abspath(os.path.join(BENCH, pat))):
+        side = 'mfront' if 'mfront' in os.path.basename(d) else 'native'
+        outs = glob.glob(os.path.join(d, '*_0001.out'))
+        if not outs: continue
+        txt = open(outs[0], errors='ignore').read()
+        e = re.search(r'ENGINE RUNTIME =\s+([0-9.]+)s', txt)
+        s = re.search(r'STARTER RUNTIME =\s+([0-9.]+)s', txt)
+        c = re.search(r'TOTAL NUMBER OF CYCLES\s+:\s+(\d+)', txt)
+        out[side] = (float(s.group(1)), float(e.group(1)), int(c.group(1)) if c else 0)
+    return out
+print(f"{'case':<10} {'side':<8} {'starter':>8} {'engine':>8} {'cycles':>7}")
+cube = grab('wk_cube_*')
+dog = grab(os.path.join(BENCH, '..', 'dogbone', 'tet4', 'wk_bench_*'))
+for name, data in (('cube10', cube), ('dogbone', dog)):
+    for side in ('native', 'mfront'):
+        if side in data:
+            s, e, c = data[side]
+            print(f"{name:<10} {side:<8} {s:>7.2f}s {e:>7.2f}s {c:>7}")
+    if 'native' in data and 'mfront' in data:
+        sn, en, _ = data['native']; sm, em, _ = data['mfront']
+        print(f"{name:<10} {'ratio':<8} {'':>8} {em/en:>7.2f}x")
+PY

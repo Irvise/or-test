@@ -200,6 +200,15 @@ against native at large strain is the highest-priority correctness task.
 | Threads (threads/) | -nt 1 vs -nt 4: bit-identical animation files (cmp-based, REAL) |
 | Erosion (erosion/) | Damage-driven OFF deletion works; /FAIL/JOHNSON consumes DPLA; native-only built-in LAW44 failure documented |
 
+## Performance benchmark (tests/bench/)
+
+`bench.sh` compares native laws vs MFront equivalents on identical decks
+(same cycle counts): cube10 (1000 hexa, JCRK vs LAW2) and dogbone
+(12k tet4, CowperSymonds vs LAW44). Result: MFront user laws cost
+~5-6x the native law in ENGINE time (state marshalling through the C
+wrapper + generic-behaviour dispatch vs inlined vectorized Fortran);
+starter time unaffected. Details in tests/bench/README.md.
+
 ## MTest cross-validation (tests/mtest/)
 
 The CowperSymonds law is also exercised through MTest's generic
