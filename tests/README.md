@@ -154,6 +154,13 @@ Metric conventions (the contract the baseline depends on):
   silently corrupts the ramp
 - decks use ONE `/IMPDISP` per direction on distinct node groups (two
   IMPDISP cards on the same group are fragile)
+- `Ismstr` in `/PROP/SOLID` selects the element strain formulation and
+  MUST match the law family: strain-based laws are validated for
+  `Ismstr=1` (cleanest) and work under the default `Ismstr=4` and
+  `Ismstr=2`; finite-strain laws (Ogden) REQUIRE `Ismstr=10` (the engine
+  only exports the deformation gradient F to user laws for
+  `Ismstr=10/12`). Full explanation in the doxygen comment block at the
+  top of `mfront/src/OpenRadiossInterface.cxx` in the TFEL tree
 - GMT meshes: `gmsh -3 block.geo -o deck_0000.rad -format rad`; the
   exporter's set ids double as part ids; strip unused /SHELL sets
 
