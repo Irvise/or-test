@@ -1,0 +1,71 @@
+@Behaviour JCNative;
+@Author irvise;
+@Date 2026;
+@Interface OpenRadioss;
+@ModellingHypothesis Tridimensional;
+@Library JCNative;
+@Description{
+  Johnson-Cook viscoplasticity implemented with the same one-pass
+  closed-form radial return as native Radioss LAW2 (m2law, IMPL_S=0):
+  elastic DEVIATORIC predictor, Johnson-Cook rate factor from the
+  strain-rate tensor over the step (VP=1 convention, log form), yield
+  at the old equivalent plastic strain, two-pass single-form return.
+  No Newton, no sub-stages. The volumetric response is handled by the
+  native-consistent volumetric strain supplied by the interface.
+}
+@UseQt true;
+@ProvidesSymmetricTangentOperator;
+@MaterialProperty stress young;
+young.setGlossaryName("YoungModulus");
+@MaterialProperty real nu;
+nu.setGlossaryName("PoissonRatio");
+@Parameter stress ya = 270.;
+@Parameter stress yb = 450.;
+@Parameter real yn = 0.6;
+@Parameter real jc_c = 0.10;
+@Parameter strainrate jc_epdr = 1.;
+@StateVariable real p;
+p.setGlossaryName("EquivalentPlasticStrain");
+@StateVariable stress syv;
+syv.setGlossaryName("YieldStrength");
+@StateVariable Stensor evp;
+@LocalVariable stress lambda;
+@LocalVariable stress mu;
+@Includes{
+#include"TFEL/Material/Lame.hxx"
+}
+@Integrator{
+  using namespace tfel::material::lame;
+  lambda = computeLambda(young,nu);
+  mu     = computeMu(young,nu);
+  // elastic trial on the elastic strain state; the volumetric part of
+  // the strain is the native-consistent measure from the interface
+  const auto eel = eto + deto - evp;
+  sig = lambda*trace(eel)*StrainStensor::Id()+2*mu*eel;
+  // equivalent strain rate over the step (VP=1: from the strain-rate
+  // tensor; native MSTRAIN_RATE computes the same quantity)
+  const auto eqrate = std::sqrt(2.f/3.f*(deto|deto))/dt;
+  // Johnson-Cook rate factor (log form): EPD = 1 + c*log(epsdot/epdr)
+  const auto jc_epd = 1 + jc_c*log(max(eqrate, jc_epdr)/jc_epdr);
+  // yield at the OLD equivalent plastic strain, scaled by the rate factor
+  const auto sy = (ya + yb*pow(max(p, real(0)), yn))*jc_epd;
+  // hardening slope (for the return denominator): H = b*n*p^(n-1)*EPD
+  const auto hh = yb*yn*pow(max(p, real(1e-15)), yn-1)*jc_epd;
+  // two-pass single-form radial return (m2law IMPL_S=0)
+  const auto seq = sigmaeq(sig);
+  const auto r1 = (sy < seq) ? sy/seq : real(1);
+  const auto dpla = (1-r1)*seq/(3*mu+hh);
+  const auto sy2 = sy + dpla*hh;
+  const auto r2 = (sy2 < seq) ? sy2/seq : real(1);
+  const auto sdev = deviator(sig);
+  const auto hydro = (trace(eel)/3)*(3*lambda+2*mu);
+  sig = r2*sdev + hydro*StrainStensor::Id();
+  // plastic strain tensor + equivalent plastic strain updates
+  const auto n = deviator(sig)/max(seq, stress(1e-15));
+  evp += 1.5*dpla*n;
+  p += dpla;
+  syv = sy2;
+  if(computeTangentOperator_){
+    Dt = lambda*Stensor4::IxI()+2*mu*Stensor4::Id();
+  }
+}

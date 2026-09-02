@@ -26,6 +26,8 @@ nu.setGlossaryName("PoissonRatio");
 @Parameter real cs_p = 5.;
 @StateVariable real p;
 p.setGlossaryName("EquivalentPlasticStrain");
+@StateVariable stress syv;
+syv.setGlossaryName("YieldStrength");
 @StateVariable Stensor evp;
 @LocalVariable stress lambda;
 @LocalVariable stress mu;
@@ -49,6 +51,7 @@ p.setGlossaryName("EquivalentPlasticStrain");
   const auto rq = 1 + pow(eqrate/cs_c, 1/cs_p);
   // yield at the OLD equivalent plastic strain
   const auto sy = (ya + yb*pow(max(p, real(0)), yn))*rq;
+  syv = sy;
   // one-pass closed-form radial return (deviatoric only)
   const auto seq = sigmaeq(sig);
   const auto rratio = sy/seq;
