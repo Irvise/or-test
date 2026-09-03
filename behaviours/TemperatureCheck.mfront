@@ -1,0 +1,30 @@
+@Behaviour TemperatureCheck;
+@Author irvise;
+@Date 2026;
+@Interface OpenRadioss;
+@ModellingHypothesis Tridimensional;
+@Library TemperatureCheck;
+@Description{
+  Temperature wire probe (not a physical law): linear elasticity with a
+  guard that zeroes the stress when the temperature external state
+  variable falls outside [250, 400] K. A run producing normal energy
+  proves the temperature wire delivers a sane value (293.15 K via the
+  interface fallback when no thermal is defined).
+}
+@UseQt true;
+@MaterialProperty stress young;
+young.setGlossaryName("YoungModulus");
+@MaterialProperty real nu;
+nu.setGlossaryName("PoissonRatio");
+@StateVariable real tprobe;
+@Integrator{
+  using namespace tfel::material::lame;
+  const auto lam = computeLambda(young,nu);
+  const auto mu = computeMu(young,nu);
+  tprobe = T.getValue();
+  sig = lam*trace(eto+deto)*StrainStensor::Id()+2*mu*(eto+deto);
+  const auto tv = T.getValue();
+  if ((tv < 250.) || (tv > 400.)) {
+    sig *= 0.;
+  }
+}

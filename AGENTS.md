@@ -216,6 +216,28 @@ under Ismstr=1, 4 AND 10 before committing.
 | Threads (threads/) | -nt 1 vs -nt 4: bit-identical animation files (cmp-based, REAL) |
 | Erosion (erosion/) | Damage-driven OFF deletion works; /FAIL/JOHNSON consumes DPLA; native-only built-in LAW44 failure documented |
 
+## Temperature wire (validated)
+
+Temperature is NOT a direct argument of LUSER01 — the only channel is
+USERBUF%TEMP (engine `el_temp`). The interface reads it per element and
+passes &T to MFront, where laws access it directly as T (the
+auto-declared Temperature external state variable).
+
+- Without /HEAT or an adiabatic temperature, the engine points el_temp
+  at a ZEROED null vector: USERBUF%TEMP = 0.0 (verified by debug print,
+  NOT NaN). The interface falls back to T = 293.15 K (MFront's default
+  reference temperature) when T is NaN or <= 0, so laws using T for
+  thermal softening/expansion work out of the box on non-thermal decks.
+- Validated: TemperatureCheck.mfront (tests/single-element/temperature/)
+  zeroes the stress when T is outside [250, 400] K — a normal-energy run
+  proves the wire delivers 293.15 K.
+- Quantity gotchas: use T.getValue() for comparisons against plain
+  numbers (Temperature/K does not mix with double in min/max/comparison
+  operators); tprobe = T.getValue() for real state variables.
+- JC thermal softening (m/Tmelt) and thermal expansion are law-side:
+  laws read T and implement the terms; the interface provides T and the
+  native-consistent strain.
+
 ## Native-parity law authoring (the performance answer)
 
 Native Radioss laws integrate with a ONE-PASS closed-form radial return
