@@ -225,12 +225,14 @@ auto-declared Temperature external state variable).
 
 - Without /HEAT or an adiabatic temperature, the engine points el_temp
   at a ZEROED null vector: USERBUF%TEMP = 0.0 (verified by debug print,
-  NOT NaN). The interface falls back to T = 293.15 K (MFront's default
-  reference temperature) when T is NaN or <= 0, so laws using T for
-  thermal softening/expansion work out of the box on non-thermal decks.
+  NOT NaN). T = 0.0 is passed through to the law AS-IS (the user may be
+  working in Celsius or may deliberately use T=0); a one-time engine
+  WARNING informs the user when the temperature is zero or unset, so
+  laws using T know to define the initial temperature (e.g. /HEAT).
 - Validated: TemperatureCheck.mfront (tests/single-element/temperature/)
-  zeroes the stress when T is outside [250, 400] K — a normal-energy run
-  proves the wire delivers 293.15 K.
+  zeroes the stress only on NaN (wire failure); T = 0.0 passes through
+  with the warning. Quantity gotcha: Temperature/K does not mix with
+  double — use T.getValue() for numeric comparisons.
 - Quantity gotchas: use T.getValue() for comparisons against plain
   numbers (Temperature/K does not mix with double in min/max/comparison
   operators); tprobe = T.getValue() for real state variables.

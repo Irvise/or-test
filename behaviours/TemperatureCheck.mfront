@@ -23,8 +23,10 @@ nu.setGlossaryName("PoissonRatio");
   const auto mu = computeMu(young,nu);
   tprobe = T.getValue();
   sig = lam*trace(eto+deto)*StrainStensor::Id()+2*mu*(eto+deto);
+  // a NaN temperature means the wire is broken (0.0 = unset is passed
+  // through legitimately, with a starter/engine warning)
   const auto tv = T.getValue();
-  if ((tv < 250.) || (tv > 400.)) {
+  if (tv != tv) {
     sig *= 0.;
   }
 }

@@ -1,7 +1,7 @@
 #!/bin/bash
-# Temperature wire validation: TemperatureCheck zeroes the stress when
-# the temperature is outside [250, 400] K. Normal energy = the wire
-# delivers 293.15 K (the interface fallback for no-thermal decks).
+# Temperature wire validation: TemperatureCheck zeroes the stress only
+# when the temperature is NaN (wire failure). T = 0.0 (unset, non-thermal
+# deck) is passed through legitimately with a one-time engine warning.
 declare -A E CYC
 R=/home/fernando/Build/or_test/run_test.sh
 TOOL=/home/fernando/Build/or_test/tests/tools/mfrontrun.py
@@ -14,8 +14,8 @@ timeout 280 $R /home/fernando/Build/or_test/behaviours/TemperatureCheck.mfront \
 if [ $? -ne 0 ]; then echo "temperature FAILED:"; tail -3 run.log; cd ..; exit 1; fi
 E=$(grep -aE "^ +[0-9]+ " temperature_0001.out | grep -aE 'NODE|SOLID' | awk 'NF>=12' | tail -1 | awk '{print $7}')
 if python3 -c "import sys; sys.exit(0 if abs(float('$E')) > 1e6 else 1)"; then
-  echo "temperature PASS (energy $E — T=293.15 K delivered)"
+  echo "temperature PASS (energy $E — T wired through)"
 else
-  echo "temperature FAILED (energy $E — stress zeroed, bad temperature)"
+  echo "temperature FAILED (energy $E — stress zeroed, NaN temperature)"
   exit 1
 fi
