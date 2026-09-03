@@ -354,3 +354,28 @@ on its numbers.
   distinct groups, or a single combined ramp
 - FUNCT data lines are fixed-format: field width errors shift columns and
   silently corrupt the ramp (symptom: no imposed motion, energies near zero)
+
+## Crystal viscoplasticity (FiniteStrainSingleCrystal brick)
+
+- Gallery laws using the `FiniteStrainSingleCrystal` brick
+  (MericCailletaud etc.) require TWO adaptations for OpenRadioss:
+  1. The brick's persistent `Fe` state variable must start at the
+     identity — the engine zeroes UVAR, and a zero F is meaningless
+     (det → 0 division). The interface now initialises every
+     persistent variable of type DeformationGradientTensor to the
+     identity at the first call (tfel 76e5749ca).
+  2. The gallery's `if (f > 1.1 * K) return false;` overstress guard
+     assumes quasi-static loading. Under explicit dynamics the elastic
+     trial overstress far exceeds K (measured f=106 vs limit 27.5 at
+     the first evaluations) and the guard rejects every Newton
+     evaluation — remove it. Also relax `@Epsilon` from the gallery's
+     1e-14 (absolute residual, below machine noise at MPa stress
+     scales) to 1e-11 (the TFEL reference test law's value).
+- Adapted law: `behaviours/MericCailletaudSingleCrystal.mfront` — runs
+  to completion on the x50ts extreme deck (623 cycles).
+- MTest note: for finite-strain behaviours driven by the full 3x3 F,
+  ALL NINE F components must be imposed (unimposed skew components
+  have no conjugate stress → singular global matrix, "null pivot").
+- Debugging note: `std::cout` from the law .so segfaults inside the
+  Fortran engine; use `std::fprintf(stderr, ...)` (unbuffered) for
+  instrumented builds.
