@@ -212,6 +212,22 @@ auto-switching would need a Radioss-side investigation.
 | Threads (threads/) | -nt 1 vs -nt 4: bit-identical animation files (cmp-based, REAL) |
 | Erosion (erosion/) | Damage-driven OFF deletion works; /FAIL/JOHNSON consumes DPLA; native-only built-in LAW44 failure documented |
 
+## Orthotropic laws (partially validated)
+
+OrthoHooke.mfront: 9-constant orthotropic Hooke elasticity (Default DSL,
+explicit stiffness matrix in the material frame). The law is validated
+via MTest (generic interface): uniaxial stress along material z gives
+sigma_zz = -9044 at eps_zz = -0.18 ≈ E3*eps_zz = -9000 ✓ (0.5%
+numerical).
+
+The OpenRadioss wire runs (the engine's ISORTH=1 frame handling via
+/PROP/TYPE6 rotates strains into the material frame and rotates the
+returned stress back), but the frame conventions (Vx vector, skew
+reference plane, the law's material-frame axes vs the engine's local
+frame) need careful follow-up before the Radioss-path results can be
+compared against the analytic solution. The /PROP/TYPE6 card format is
+finicky (blank Icpre field, 5 data lines including deltaT_min).
+
 ## Temperature wire (validated)
 
 Temperature is NOT a direct argument of LUSER01 — the only channel is
