@@ -379,3 +379,29 @@ on its numbers.
 - Debugging note: `std::cout` from the law .so segfaults inside the
   Fortran engine; use `std::fprintf(stderr, ...)` (unbuffered) for
   instrumented builds.
+
+## Orthotropic strain-based laws (Hill48)
+
+- `behaviours/OrthotropicLinearHardeningOpenRadioss.mfront`: gallery
+  OrthotropicLinearHardeningPlasticity adapted (3D hypothesis, MPa
+  units). Works WITHOUT /PROP/TYPE6 — the orthotropy lives in the
+  law's Hill tensor; the engine sees an isotropic element.
+- Interface change (tfel): strain-based ORTHOTROPIC laws previously got
+  BULKV=0, which strips the entire hydrostatic stress from the returned
+  stress (PMU=0). The interface now computes the effective bulk as the
+  Voigt average of the orthotropic stiffness matrix,
+  K = (C11+C22+C33+2(C12+C13+C23))/9 with C = inv(S) built from
+  YoungModulus1/2/3 and PoissonRatio12/23/13, and warns when those are
+  absent.
+- MTest replay validation (exact per-cycle history dumped via
+  -DMFRONT_OR_DEBUG, %.17g, replayed through the python bindings):
+  - MericCailletaudSingleCrystal (finite strain): 622 steps,
+    max rel stress diff 4.8e-10, median 1.2e-10
+  - OrthotropicLinearHardening (Hill48): 627 steps, max 4.8e-10,
+    median 1.6e-10 — machine precision on both; this also exercises
+    the orthotropic K_eff path and the Fe identity init.
+- MTest small-strain imposed-strain names: EXX EYY EZZ EXY EXZ EYZ;
+  MTest maps them to the MFront stensor components (√2 convention),
+  matching the interface's DEPS/SQRT2 feeding. For small-strain
+  behaviours MTest still requires Temperature to be set
+  (StandardElasticity brick declares it).
