@@ -157,7 +157,8 @@ cd tests/single-element/law44-shear
 - For debug output, rebuild with `-DMFRONT_OR_DEBUG` and set
   `MFRONT_OR_DEBUG=1` before running the engine.
 
-## Volumetric formulation divergence (TOP OPEN ISSUE)
+## Strain measure: self-accumulated DEPS + hydrostatic mu correction
+## (final design)
 
 Native Radioss solid laws never integrate volumetric strain: the element
 routine strips the volumetric part of the strain rate (m2law.F:
@@ -166,42 +167,37 @@ DAV = -mean(D)) and the pressure is applied from the density ratio
 laws receive accumulated corotational strain whose volumetric part tends
 to ln(J): the pressures diverge by ln(J)/(J-1) at large stretch.
 
-Measured divergence (law2-jc family, mfront vs native):
-- Ismstr=1: xA10 (lambda=2) 0.056% OK; xA20 (lambda=2.67) 23%; x300
-  (lambda=3) 62%; x50c/x90c compression 18-47%
-- Ismstr=10: x50c 18%, x90c 47%, x300ts 52%
+FINAL DESIGN (committed): strain-based laws receive the SELF-ACCUMULATED
+corotational strain (sum of DEPS, cached in 6 UVAR slots) as their total
+strain, and the engine routine replaces the hydrostatic part of the
+returned stress by the native pressure K*(1-RHO/RHO0) = -K*AMU, with the
+bulk modulus computed from the law's elastic properties (E/nu or K/G)
+and shared via a COMMON block.
 
-FIX ATTEMPTS (both REVERTED — see tfel git history):
-1. accumulation+mu-replacement (mu = 1-RHO/RHO0 forced as the
-   accumulated volumetric measure): fixed tension to 0.19% and
-   compression... initially validated 0.08-0.19% across the sweep, but
-   the source was LOST by an uncommitted-checkout mistake and the
-   faithful re-application produced WRONG results on compression
-   (x50c 4x energy) — the original validated source is unrecoverable.
-2. increment-passing (det = DEPS directly, no accumulation): correct
-   under Ismstr=1 but 18-52% divergences under Ismstr=10.
+IMPORTANT: the engine's own accumulated strain (USERBUF%EPSXX..ZZ) is
+ROTATED by the element spin W every step (usermat_solid.F:
+STRAIN = R(W)*STRAIN + DE). Passing the rotated measure to the law (or
+mixing it with our increments) corrupts the response under shear + spin
+(s60ts measured 19.6%); self-accumulated DEPS avoids the artifact
+(s60ts 2.18%). Do NOT switch the strain source to USERBUF%EPS.
 
-KEY EMPIRICAL FACTS for the next attempt (verified with debug prints):
-- USERBUF%EPSXX..ZZ (engine-accumulated strain) IS available to user
-  laws and is physically consistent (rotated, per-ISMSTR semantics)
-- USERBUF%FPS is ZERO for user laws unless Ismstr=10/12 (engine fills
-  it only for those flags; finite-strain laws REQUIRE Ismstr=10/12)
-- under Ismstr=4 (the DEFAULT), DEPS increments are clean physical
-  values, but the element auto-switches formulation mid-run (~2%
-  accumulated strain) and user-law DEPS_xy becomes exactly 0 after the
-  switch while native LAW2 keeps shearing — an engine/SDK-bridge
-  behavior for user laws under the auto-switching flag
-- native LAW2/LAW44 give IDENTICAL results under Ismstr=1, 2 and 4 on
-  the law2-jc path (2.077e7 all three) — the flag choice does not
-  affect the native law, only the user-law path diverges
+Agreement (mfront vs native, self-accumulated + mu design):
+- Ismstr=1: xA5 0.000%, xA10 0.042%, xA20 0.138%, x300 0.192%
+- Ismstr=10: x50ts 0.000%, x300ts 0.045%, x50c 0.077%, x90c 0.156%,
+  x50cs 0.090%
+- shear Ismstr=10: s60ts 2.18% (CowperSymonds law-level rate-form
+  difference; CSNative 0.33%, CSRK 0.7-2.2%)
+- shear Ismstr=1: s200 0.81%
 
-NEXT ATTEMPT DESIGN (not yet implemented): pass USERBUF%EPSXX (the
-engine-maintained accumulated strain) directly as the law's total
-strain (s0 = prev EPS, s1 = cur EPS — needs a 6-slot UVAR cache of the
-previous engine EPS or the bridge delta), apply the mu-volumetric
-replacement ONLY to the hydrostatic part of the law's returned stress
-(sig = deviator(sig_law) - K*AMU*I), and validate the full matrix
-under Ismstr=1, 4 AND 10 before committing.
+Ismstr=4 (default) limitation: user laws (via the SDK USER99 bridge)
+show degraded agreement under the default auto-switching flag — the
+element dt decays and the DEPS trajectory diverges (law2-jc: 23.8%,
+detailed debug evidence in the session notes). Native laws are
+flag-independent (LAW2 identical under Ismstr=1/2/4). Recommendation:
+decks using /MAT/USER01-99 laws should set Ismstr explicitly (1 for
+small-strain laws, 10 for finite-strain laws). Not fixable
+interface-side; the engine USER-law bridge behavior under
+auto-switching would need a Radioss-side investigation.
 
 ## Robustness / failure-mode test results
 
