@@ -1,0 +1,15 @@
+#RADIOSS ENGINE
+/TITLE
+two mfront user materials
+/VERS/110
+/TFILE
+1.0E-4
+/PRINT/100
+/RUN/single12/1
+        0.001
+/ANIM/DT
+0.0 1.0E-4
+/ANIM/BRICK/TENS/STRESS
+/DT/NODA/CST
+0.90 1E-7
+/END

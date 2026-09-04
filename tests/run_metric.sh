@@ -33,6 +33,7 @@ case "$CASE" in
   nan-probe)    D="$BASE/single-element/nan-probe";   B=$BEH/NaNProbe.mfront;                S=NaNProbe_0000.rad; E=NaNProbe_0001.rad ;;
   crystal)      D="$BASE/single-element/crystal";     B=$BEH/MericCailletaudSingleCrystal.mfront; S=crystal_0000.rad; E=crystal_0001.rad ;;
   ortho-law)    D="$BASE/single-element/ortho-law";   B=$BEH/OrthotropicLinearHardeningOpenRadioss.mfront; S=ortho_0000.rad; E=ortho_0001.rad ;;
+  multi-material) D="$BASE/single-element/multi-material"; B="" ; S=""; E="";;
   extreme-*)    D="$BASE/single-element/extreme";     B="" ; S=""; E="";;
   *) echo "unknown case: $CASE"; exit 1 ;;
 esac
@@ -77,6 +78,37 @@ case "$CASE" in
     C2=$(grep -a 'TOTAL NUMBER OF CYCLES' s_native/native_0001.out | grep -oE '[0-9]+' | tail -1)
     if [ "$C1" != "$C2" ]; then echo "$CASE FAILED (cycles $C1 vs $C2)"; exit 1; fi
     echo "$CASE cycles=$C1 energy=$E1 mdiff=$(python3 -c "print(f'{abs($E1-$E2)/max(abs($E2),1e-30)*100:.2e}')")"
+    ;;
+  multi-material)
+    # two numbered behaviours (USER7 + USER12) prebuilt into lib/;
+    # rebuild if missing, then run starter+engine directly (the deck
+    # references two /MAT/USER cards, no single behaviour rebuild
+    # applies)
+    if [ ! -f "$D/libraduser_linux64.so" ]; then
+      (cd "$D/lib" && ./build.sh) > /dev/null 2>&1 \
+        || { echo "$CASE FAILED (library build)"; exit 1; }
+    fi
+    cd "$D" || exit 1
+    export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+    export LD_LIBRARY_PATH="$OPENRADIOSS_PATH/extlib/h3d/lib/linux64:$OPENRADIOSS_PATH/extlib/hm_reader/linux64/:${LD_LIBRARY_PATH:-}"
+    export RAD_CFG_PATH="$OPENRADIOSS_PATH/hm_cfg_files"
+    export OMP_NUM_THREADS=1
+    rm -f multi_0000.out multi_0001.out multi_0000_0001.rst multi_0001_0001.rst
+    timeout 120 "$OPENRADIOSS_PATH/exec/starter_linux64_gf" -i multi_0000.rad -np 1 > starter.log 2>&1
+    if [ ! -f multi_0000_0001.rst ]; then
+      echo "$CASE FAILED (starter)"; grep -a ERROR multi_0000.out | tail -2; exit 1
+    fi
+    timeout 280 "$OPENRADIOSS_PATH/exec/engine_linux64_gf" -nt 1 -i multi_0001.rad > engine.log 2>&1
+    if [ $? -ne 0 ]; then
+      echo "$CASE FAILED (engine)"; grep -a ERROR multi_0001.out | tail -2; exit 1
+    fi
+    lasta=$(ls -v multiA[0-9][0-9][0-9] 2>/dev/null | tail -1)
+    if [ -n "$lasta" ]; then
+      echo "$CASE $($TOOL metrics multi_0001.out "$lasta")"
+    else
+      echo "$CASE $($TOOL metrics multi_0001.out)"
+    fi
+    exit 0
     ;;
   *)
     timeout 280 $R "$B" "$S" "$E" . > run.log 2>&1

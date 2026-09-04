@@ -18,7 +18,7 @@ record() {  # name, rc
 }
 
 # --- single-element families + extreme pairs (metrics) -------------------
-for c in kin law44-shear law2-jc maxwell nan-probe temperature crystal ortho-law extreme-xA5 \
+for c in kin law44-shear law2-jc maxwell nan-probe temperature crystal ortho-law multi-material extreme-xA5 \
          extreme-s200 extreme-x50cs; do
   out=$(timeout 280 "$HERE/run_metric.sh" "$c" 2>&1)
   rc=$?
