@@ -1,0 +1,29 @@
+"""Compare an MTest output table against a Radioss debug-dump timeline."""
+import json
+import sys
+
+TL = json.load(open(sys.argv[1]))
+TOL = float(sys.argv[3])
+rows = []
+for line in open(sys.argv[2]):
+    if line.startswith('#') or not line.strip():
+        continue
+    rows.append([float(x) for x in line.split()])
+# the MTest output table starts with the initial state row
+n = min(len(rows) - 1, len(TL))
+if n < len(TL):
+    print(f'FAIL (rows {n} < timeline {len(TL)})')
+    sys.exit(1)
+# crystal: columns t, F(9), S(6); olh: t, strain(6), S(6)
+off = 10 if 'F1' in TL[0] else 7
+errs = []
+for i in range(n):
+    s_me = rows[i + 1][off:off + 6]
+    s_rad = TL[i]['S1']
+    e = max(abs(a - b) / max(1.0, abs(b)) for a, b in zip(s_me, s_rad))
+    errs.append(e)
+mx = max(errs)
+med = sorted(errs)[len(errs) // 2]
+print(f'PASS (max={mx:.2e} med={med:.2e})' if mx < TOL
+      else f'FAIL (max={mx:.2e} >= {TOL})')
+sys.exit(0 if mx < TOL else 1)

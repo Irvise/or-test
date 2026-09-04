@@ -1,10 +1,11 @@
 import json
 import mtest
+GENERIC_LIB = __import__("os").environ["GENERIC_LIB"]
 
-TL = json.load(open('/tmp/opencode/csn/olh_timeline.json'))
+TL = json.load(open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'olh_timeline.json')))
 m = mtest.MTest()
 m.setModellingHypothesis("Tridimensional")
-m.setBehaviour("generic", "/tmp/opencode/csn/olh_gen/src/libBehaviour.so",
+m.setBehaviour("generic", GENERIC_LIB,
                "OrthotropicLinearHardeningPlasticity")
 m.setExternalStateVariable("Temperature", 0.0)
 names = ["EXX", "EYY", "EZZ", "EXY", "EXZ", "EYZ"]

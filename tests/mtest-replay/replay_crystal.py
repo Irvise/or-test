@@ -3,13 +3,16 @@ import json
 import sys
 
 import mtest
+GENERIC_LIB = __import__("os").environ["GENERIC_LIB"]
 
+import os
+HERE = os.path.dirname(os.path.abspath(__file__))
 TL = json.load(open(sys.argv[1] if len(sys.argv) > 1
-                    else '/tmp/opencode/csn/sc6/radioss_timeline.json'))
+                    else os.path.join(HERE, 'radioss_timeline_hp.json')))
 
 m = mtest.MTest()
 m.setModellingHypothesis("Tridimensional")
-m.setBehaviour("generic", "/tmp/opencode/csn/mtgen/src/libBehaviour.so",
+m.setBehaviour("generic", GENERIC_LIB,
                "MericCailletaudFiniteStrainSingleCrystalViscoPlasticity")
 m.setExternalStateVariable("Temperature", 293.15)
 m.setInternalStateVariableInitialValue(
@@ -28,7 +31,7 @@ for k, name in enumerate(names):
         m.setImposedDeformationGradient(name, ev)
 m.setTimes(times)
 m.setStiffnessMatrixType(mtest._mtest.StiffnessMatrixType.CONSISTENTTANGENTOPERATOR)
-m.setOutputFileName("mtest_out.dat")
+m.setOutputFileName("mtest_out_hp.dat")
 m.setOutputFilePrecision(10)
 m.execute()
 print("replay OK")

@@ -15,3 +15,5 @@ extreme-s200ts cycles=900 energy=0.1126E+07 mdiff=2.34e+00
 extreme-x50c cycles=897 energy=0.2587E+08 mdiff=7.72e-02
 extreme-x90c cycles=944 energy=0.1917E+09 mdiff=1.56e-01
 extreme-x50cs cycles=696 energy=0.1104E+08 mdiff=9.05e-02
+ortho-law cycles=763 energy=5044000.0 stress=12897.5,0,0,0,11566.3,16306.3,0,16306.3,12764.8
+crystal cycles=623 energy=15570000.0 stress=53770.8,-1.16007e-07,3.35934e-07,-1.16007e-07,53825.4,181.889,3.35934e-07,181.889,53884.9

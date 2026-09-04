@@ -31,6 +31,8 @@ case "$CASE" in
   maxwell)      D="$BASE/single-element/maxwell";     B=$BEH/GeneralizedMaxwell.mfront;      S=mfront_0000.rad; E=mfront_0001.rad ;;
   temperature)  D="$BASE/single-element/temperature"; B=$BEH/TemperatureCheck.mfront;        S=temperature_0000.rad; E=temperature_0001.rad ;;
   nan-probe)    D="$BASE/single-element/nan-probe";   B=$BEH/NaNProbe.mfront;                S=NaNProbe_0000.rad; E=NaNProbe_0001.rad ;;
+  crystal)      D="$BASE/single-element/crystal";     B=$BEH/MericCailletaudSingleCrystal.mfront; S=crystal_0000.rad; E=crystal_0001.rad ;;
+  ortho-law)    D="$BASE/single-element/ortho-law";   B=$BEH/OrthotropicLinearHardeningOpenRadioss.mfront; S=ortho_0000.rad; E=ortho_0001.rad ;;
   extreme-*)    D="$BASE/single-element/extreme";     B="" ; S=""; E="";;
   *) echo "unknown case: $CASE"; exit 1 ;;
 esac

@@ -18,13 +18,18 @@ record() {  # name, rc
 }
 
 # --- single-element families + extreme pairs (metrics) -------------------
-for c in kin law44-shear law2-jc maxwell nan-probe temperature extreme-xA5 \
+for c in kin law44-shear law2-jc maxwell nan-probe temperature crystal ortho-law extreme-xA5 \
          extreme-s200 extreme-x50cs; do
   out=$(timeout 280 "$HERE/run_metric.sh" "$c" 2>&1)
   rc=$?
   record "$c" $rc
   [ $rc -ne 0 ] && echo "$out" | tail -3
 done
+
+# --- MTest replay validation (interface codegen gate) ---------------------
+out=$(timeout 2400 "$HERE/mtest-replay/check_replay.sh" 2>&1)
+record mtest-replay $?
+[ $? -ne 0 ] && echo "$out" | tail -3
 
 # --- rate sweep -----------------------------------------------------------
 out=$(cd "$HERE/single-element/rates" && timeout 900 ./run.sh 2>&1)
