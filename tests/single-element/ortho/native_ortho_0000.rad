@@ -21,7 +21,7 @@ Native_Cowper
 /PROP/TYPE6/1
 ortho_frame
 #   Isolid    Ismstr   Icpre     NPT                              Iframe
-         0         1                   0                   0         0         0                   0
+         0         1                   0                   0                   0
 #                q_a                 q_b                   h
                    0                   0                   0
 #                Vx                  Vy                  Vz            SKEW_ID  REFPLANE  ORTH
@@ -29,7 +29,7 @@ ortho_frame
 #                Phi
                    0
 #            deltaT_min
-                1.E-6
+              1.0E-6
 /NODE
          1                   0                   0                   0
          2                  10                   0                   0

@@ -1,0 +1,14 @@
+@ModellingHypothesis 'Tridimensional';
+@Behaviour<generic> 'src/libOrthoHookeGeneric-Generic.so' 'OrthoHookeGenericOrthoHooke';
+@ExternalStateVariable 'Temperature' 293.15;
+@MaterialProperty<constant> 'E1' 70000.;
+@MaterialProperty<constant> 'E2' 40000.;
+@MaterialProperty<constant> 'E3' 15000.;
+@MaterialProperty<constant> 'nu12' 0.25;
+@MaterialProperty<constant> 'nu13' 0.30;
+@MaterialProperty<constant> 'nu23' 0.35;
+@MaterialProperty<constant> 'G12' 30000.;
+@MaterialProperty<constant> 'G13' 10000.;
+@MaterialProperty<constant> 'G23' 5000.;
+@ImposedStrain<function> 'EXZ' '0.6*t';
+@Times {0., 1. in 10};

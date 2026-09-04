@@ -40,10 +40,12 @@
   const auto c22 = E2*(1-nu13*nu31)/(d);
   const auto c23 = E2*(nu32+nu12*nu31)/(d);
   const auto c33 = E3*(1-nu12*nu21)/(d);
-  const auto c44 = G23;
+  const auto c44 = G12;
   const auto c55 = G13;
-  const auto c66 = G12;
-  // stiffness tensor (TFEL st4 storage)
+  const auto c66 = G23;
+  // stiffness tensor (TFEL st4 storage; TFEL shear component order is
+  // XY, XZ, YZ so (3,3)->XY needs G12, (4,4)->XZ needs G13 and
+  // (5,5)->YZ needs G23)
   st2tost2<3, stress> K;
   K(0,0)=c11; K(0,1)=c12; K(0,2)=c13;
   K(1,0)=c12; K(1,1)=c22; K(1,2)=c23;

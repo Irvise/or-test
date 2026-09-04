@@ -222,11 +222,15 @@ numerical).
 
 The OpenRadioss wire runs (the engine's ISORTH=1 frame handling via
 /PROP/TYPE6 rotates strains into the material frame and rotates the
-returned stress back), but the frame conventions (Vx vector, skew
-reference plane, the law's material-frame axes vs the engine's local
-frame) need careful follow-up before the Radioss-path results can be
-compared against the analytic solution. The /PROP/TYPE6 card format is
-finicky (blank Icpre field, 5 data lines including deltaT_min).
+returned stress back). RESOLVED 2026-09-04: the /PROP/TYPE6 card-format
+error was a deck-authoring issue (strict fixed-column layout, see
+ortho/README.md). However, a NEW limitation was established: the
+MREPLOC local frame rotates with the element (~14 deg under gamma=0.6
+shear) and the self-accumulated strain is frame-blind, so orthotropic
+results under /PROP/TYPE6 diverge from native LAW12 (5824 vs 17000 on
+sig_xy). Isotropic laws are unaffected. See ortho/README.md for the
+full analysis; orthotropic laws should avoid /PROP/TYPE6 under finite
+rotation until frame-objective accumulation is implemented.
 
 ## Temperature wire (validated)
 
@@ -392,7 +396,18 @@ on its numbers.
   Voigt average of the orthotropic stiffness matrix,
   K = (C11+C22+C33+2(C12+C13+C23))/9 with C = inv(S) built from
   YoungModulus1/2/3 and PoissonRatio12/23/13, and warns when those are
-  absent.
+  absent. FIX 2026-09-04: the original formula had two sign-flipped
+  cross terms (C12, C13); the generated BULKV was -44.7% off the
+  reference for the ortho-law constants. Verified against a direct 3x3
+  compliance inversion (172471.1 MPa for the ortho-law set).
+- Interface change (tfel, 2026-09-04): NFUNC is now explicitly
+  initialised to 0 in the generated lecmuser01.f (the starter passes it
+  uninitialised), and the NUPARAM>MAXUPARAM error path calls ARRET(2)
+  instead of returning with an overrun NUPARAM. The /MFRBULK/ COMMON
+  block was removed (BULKV is a plain local). Exhausted sub-stepping in
+  the C++ wrapper now terminates via the engine ARRET(2) instead of
+  std::abort(). luser01.f warnings use WRITE(6,*) (IOUT does not exist
+  in the engine routine).
 - MTest replay validation (exact per-cycle history dumped via
   -DMFRONT_OR_DEBUG, %.17g, replayed through the python bindings):
   - MericCailletaudSingleCrystal (finite strain): 622 steps,

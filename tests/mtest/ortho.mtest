@@ -1,5 +1,5 @@
 @ModellingHypothesis 'Tridimensional';
-@Behaviour<generic> 'src/libBehaviour.so' 'OrthoHookeOrthoHooke';
+@Behaviour<generic> 'src/libOrthoHookeGeneric-Generic.so' 'OrthoHookeGenericOrthoHooke';
 @ExternalStateVariable 'Temperature' 293.15;
 @MaterialProperty<constant> 'E1' 210000.;
 @MaterialProperty<constant> 'E2' 70000.;
