@@ -34,6 +34,7 @@ case "$CASE" in
   crystal)      D="$BASE/single-element/crystal";     B=$BEH/MericCailletaudSingleCrystal.mfront; S=crystal_0000.rad; E=crystal_0001.rad ;;
   ortho-law)    D="$BASE/single-element/ortho-law";   B=$BEH/OrthotropicLinearHardeningOpenRadioss.mfront; S=ortho_0000.rad; E=ortho_0001.rad ;;
   multi-material) D="$BASE/single-element/multi-material"; B="" ; S=""; E="";;
+  dispatch)       D="$BASE/single-element/multi-material/dispatch"; B="" ; S=""; E="";;
   extreme-*)    D="$BASE/single-element/extreme";     B="" ; S=""; E="";;
   *) echo "unknown case: $CASE"; exit 1 ;;
 esac
@@ -93,7 +94,10 @@ case "$CASE" in
     export LD_LIBRARY_PATH="$OPENRADIOSS_PATH/extlib/h3d/lib/linux64:$OPENRADIOSS_PATH/extlib/hm_reader/linux64/:${LD_LIBRARY_PATH:-}"
     export RAD_CFG_PATH="$OPENRADIOSS_PATH/hm_cfg_files"
     export OMP_NUM_THREADS=1
-    rm -f multi_0000.out multi_0001.out multi_0000_0001.rst multi_0001_0001.rst
+    rm -f multi_0000.out multi_0001.out multi_0000_0001.rst multi_0001_0001.rst \
+          multiA[0-9][0-9][0-9] multiT01
+    # also drop stale committed/old run artifacts: a previous run with
+    # more animation frames would otherwise feed the metrics
     timeout 120 "$OPENRADIOSS_PATH/exec/starter_linux64_gf" -i multi_0000.rad -np 1 > starter.log 2>&1
     if [ ! -f multi_0000_0001.rst ]; then
       echo "$CASE FAILED (starter)"; grep -a ERROR multi_0000.out | tail -2; exit 1
@@ -109,6 +113,56 @@ case "$CASE" in
       echo "$CASE $($TOOL metrics multi_0001.out)"
     fi
     exit 0
+    ;;
+  dispatch)
+    # per-card law-number dispatch gate: the same single-brick deck is
+    # run twice with only the /MAT/USER law number changed (USER07 =
+    # elastic, USER12 = Cowper-Symonds plasticity). If dispatch is
+    # broken, both runs resolve the same generated routine and the
+    # final stresses coincide. Uses the library built by the
+    # multi-material case (lib/build.sh).
+    if [ ! -f "$D/../libraduser_linux64.so" ]; then
+      (cd "$D/.." && lib/build.sh) > /dev/null 2>&1 \
+        || { echo "$CASE FAILED (library build)"; exit 1; }
+    fi
+    cd "$D" || exit 1
+    export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+    export LD_LIBRARY_PATH="$OPENRADIOSS_PATH/extlib/h3d/lib/linux64:$OPENRADIOSS_PATH/extlib/hm_reader/linux64/:${LD_LIBRARY_PATH:-}"
+    export RAD_CFG_PATH="$OPENRADIOSS_PATH/hm_cfg_files"
+    export OMP_NUM_THREADS=1
+    # the solvers resolve the user library from the working directory:
+    # link the shared library here
+    ln -sf ../libraduser_linux64.so .
+    run_one() {
+      local n="$1"
+      rm -f ${n}_0000.out ${n}_0001.out ${n}_0000_0001.rst ${n}_0001_0001.rst ${n}A[0-9][0-9][0-9]
+      timeout 120 "$OPENRADIOSS_PATH/exec/starter_linux64_gf" -i ${n}_0000.rad -np 1 > ${n}_starter.log 2>&1
+      if [ ! -f ${n}_0000_0001.rst ]; then
+        echo "$CASE FAILED (${n} starter)"; grep -a ERROR ${n}_0000.out | tail -2; exit 1
+      fi
+      timeout 280 "$OPENRADIOSS_PATH/exec/engine_linux64_gf" -nt 1 -i ${n}_0001.rad > ${n}_engine.log 2>&1
+      if [ $? -ne 0 ]; then
+        echo "$CASE FAILED (${n} engine)"; grep -a ERROR ${n}_0001.out | tail -2; exit 1
+      fi
+      local lasta
+      lasta=$(ls -v ${n}A[0-9][0-9][0-9] 2>/dev/null | tail -1)
+      $TOOL metrics ${n}_0001.out "$lasta"
+    }
+    R7=$(run_one single07) || exit 1
+    R12=$(run_one single12) || exit 1
+    S7=$(echo "$R7" | sed -n 's/.*stress=\([^,]*\),.*/\1/p')
+    S12=$(echo "$R12" | sed -n 's/.*stress=\([^,]*\),.*/\1/p')
+    if [ -z "$S7" ] || [ -z "$S12" ]; then
+      echo "$CASE FAILED (no stress metric)"; echo "  $R7"; echo "  $R12"; exit 1
+    fi
+    # elastic vs plastic: the sigma_xx values must clearly differ
+    D=$(python3 -c "print(f'{abs($S7-$S12)/max(abs($S7),1e-30)*100:.1f}')")
+    if python3 -c "exit(0 if abs($S7-$S12) > 0.2*max(abs($S7),abs($S12)) else 1)"; then
+      echo "$CASE ok (single07 stress=$S7 vs single12 stress=$S12, ${D}% apart)"
+      exit 0
+    fi
+    echo "$CASE FAILED (stresses too close: $S7 vs $S12 — dispatch may be broken)"
+    exit 1
     ;;
   *)
     timeout 280 $R "$B" "$S" "$E" . > run.log 2>&1

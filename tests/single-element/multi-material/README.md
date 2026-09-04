@@ -42,16 +42,19 @@ element 1: sigma_xx = -172.6  sigma_yy = -1.4   sigma_zz = 0.0
 element 2: sigma_xx = 173.9   sigma_yy = 0.6    sigma_zz = -0.04
 ```
 
-(default metrics: `./check_baseline.sh` case `multi-material`)
-
+Baseline-pinned as case `multi-material` (baseline/results.txt).
 Without the numbering keyword only one behaviour could exist per
 library (both files were `luser01.f`, overwriting each other), so this
 test is the regression gate for `@OpenRadiossMaterialNumber`.
 
 # dispatch/
 
-The sharp dispatch check: the same single-brick deck run twice, only
-differing in the /MAT/USER card law number (USER07 vs USER12).
-Different final stress (845.8 MPa elastic vs 269 MPa plastic) proves
-the engine resolves each card to its own generated routine.
+The sharp dispatch check, automated as case `dispatch` in
+`run_metric.sh`: the same single-brick deck run twice, only differing
+in the /MAT/USER card law number (USER07 vs USER12). The final
+stresses must clearly differ (845.8 MPa elastic vs 269 MPa plastic,
+~68% apart); if dispatch is broken (both cards hitting the same
+generated LUSER routine), the two runs coincide and the gate fails.
+Requires the library from `../libraduser_linux64.so` (built by the
+multi-material case or `lib/build.sh`).
 

@@ -22,7 +22,7 @@ TOL_MDIFF=10.0   # percent
 
 if [ "${1:-}" = "--update" ]; then
   rm -f "$BASE"
-  for c in kin law44-shear law2-jc maxwell nan-probe crystal ortho-law extreme-x300 extreme-xA5 \
+  for c in kin law44-shear law2-jc maxwell nan-probe crystal ortho-law multi-material dispatch extreme-x300 extreme-xA5 \
            extreme-xA10 extreme-xA20 extreme-s200 extreme-x50ts extreme-s60ts \
            extreme-x300ts extreme-s200ts extreme-x50c extreme-x90c extreme-x50cs; do
     timeout 280 "$HERE/run_metric.sh" "$c" | tee -a "$BASE"
