@@ -1,0 +1,29 @@
+#RADIOSS ENGINE
+/TITLE
+crystal_relax_n10 relaxation
+/VERS/110
+/TFILE
+1.0E-5
+/PRINT/100
+/RUN/crystal_relax_n10/1
+     1.000E-03
+/TH/DT
+0.0 1.0E-5
+/TH/ELEM/1
+elem_stress
+/BRICK/1
+1
+#     var1     var2     var3     var4     var5     var6
+      OFF      V1       V2       V3       WX       WY
+#     var7     var8     var9    var10    var11    var12
+      WZ       VX       VY       VZ       RX       RY
+#    var13    var14    var15    var16    var17    var18
+      RZ      SIGXX    SIGYY    SIGZZ    SIGXY    SIGYZ
+#    var19    var20    var21
+    SIGZX      EPSD      EPSP
+/ANIM/DT
+3.0E-4 1.0E-5
+/ANIM/BRICK/TENS/STRESS
+/DT/NODA/CST
+0.90 1E-6
+/END
