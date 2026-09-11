@@ -1,0 +1,112 @@
+@DSL ImplicitFiniteStrain;
+@Behaviour MericCailletaudHCPFiniteStrainSingleCrystalViscoPlasticity;
+@Author Fernando Oleo Blanco;
+@Date 11 / 09 / 2026;
+
+@Description {"HCP single-crystal viscoplasticity on the Meric-Cailletaud\n framework (FiniteStrainSingleCrystal brick): basal, prismatic and\n pyramidal <c+a> families on the 4-index HCP sliding systems:\n   basal      <1,-1,2,0>{0,0,0,1}   (3 systems)\n   prismatic  <1,-1,2,0>{1,0,-1,0}  (3 systems)\n   pyramidal  <1,-1,2,3>{1,1,-2,2}  (6 systems)\n OpenRadioss adaptation with the same recipe as the FCC/BCC variants\n (gallery overstress guard never present here, @Epsilon 1e-11).\n\n SCOPE NOTE: a single uniform tau0 for all three families is used\n (calibrated Mg would use distinct CRSS per family - the framework's\n single-yield-surface structure does not support per-family tau0\n without modifying the integrator). The point of this law in the test\n suite is exercising the HCP crystallography machinery (4-index\n systems, numodis::HCP) through the OpenRadioss interface, not Mg\n calibration."};
+
+@ModellingHypothesis Tridimensional;
+@OrthotropicBehaviour;
+
+@Algorithm NewtonRaphson;
+@Epsilon 1.e-11;
+@Theta 1;
+
+@Brick FiniteStrainSingleCrystal{
+  young_modulus1 : 208000,
+  young_modulus2 : 208000,
+  young_modulus3 : 208000,
+  poisson_ratio12 : 0.3,
+  poisson_ratio23 : 0.3,
+  poisson_ratio13 : 0.3,
+  shear_modulus12 : 80000,
+  shear_modulus23 : 80000,
+  shear_modulus13 : 80000
+};
+
+@CrystalStructure HCP;
+// numodis::HCP verifies each declared system with the PLAIN componentwise
+// 4-index dot product (h.k.i.l)*(u.v.t.w) = 0, so the representatives
+// must be chosen accordingly (verified numerically). Each declared
+// system is one SYMMETRY ORBIT representative and expands by symmetry:
+// basal -> 3, prismatic -> 3, pyramidal <c+a> -> 6 (Nss = 12 total).
+// Note: @SlipSystems entries are cross-checked for symmetry redundancy,
+// so exactly one representative per family must be declared; repeated
+// single-family @SlidingSystem keywords collide on Nss.
+@SlipSystems{
+  <1, 1, -2, 0>{0, 0, 0, 1},
+  <1, 1, -2, 0>{1, -1, 0, 0},
+  <1, 1, -2, 3>{1, 1, -2, -2}
+};
+// 3-family HCP structures have 18 independent interaction coefficients
+// (vs 7 for single-family FCC/BCC); the category-to-index legend is not
+// exposed by mfront-query for the merged structure. This demonstrator
+// uses a UNIFORM interaction matrix (self-hardening 1, uniform latent
+// hardening); calibrated Mg would use per-family CRSS and interaction
+// values.
+@InteractionMatrix{1, 1, 1, 1, 1, 1, 1, 1, 1,
+                   1, 1, 1, 1, 1, 1, 1, 1, 1};
+
+@Parameter n = 10.0;
+@Parameter K = 25.;
+@Parameter tau0 = 30.0;
+@Parameter Q = 11.43;
+@Parameter b = 2.1;
+@Parameter d = 494.0;
+@Parameter C = 14363;
+
+@AuxiliaryStateVariable strain p[Nss];
+p.setEntryName("EquivalentViscoplasticSlip");
+
+@AuxiliaryStateVariable strain a[Nss];
+a.setEntryName("BackStrain");
+
+@Integrator {
+  using size_type = unsigned short;
+  const auto& m = ss.him;
+  constexpr const auto eeps = 1.e-12;
+  const auto seps = eeps * D(0, 0);
+  real exp_bp[Nss];
+  for (size_type i = 0; i != Nss; ++i) {
+      const auto p_ = p[i] + theta * abs(dg[i]);
+      exp_bp[i] = exp(-b * p_);
+  }
+  for (size_type i = 0; i != Nss; ++i) {
+    const auto tau = M | ss.mu[i];
+    auto r = tau0;
+    for (size_type j = 0; j != Nss; ++j) {
+      r += Q * m(i, j) * (1 - exp_bp[j]);
+    }
+    const auto da =  //
+        (dg[i] - d * a[i] * abs(dg[i])) / (1 + theta * d * abs(dg[i]));
+    const auto x = C * (a[i] + theta * da);
+    const auto f = max(abs(tau - x) - r, stress(0));
+    // the gallery's `f > 1.1 * K` early-return guard was removed: it
+    // assumes quasi-static loading (same recipe as FCC/BCC).
+    const auto sgn = tau - x > 0 ? 1 : -1;
+    // viscoplasticity
+    const auto v = pow(f / K, n);
+    const auto dv = n * v / (max(f, seps));
+    fg[i] -= dt * pow(f / K, n) * sgn;
+    dfg_ddeel(i) = -dt * dv * (ss.mu[i] | dM_ddeel);
+    const auto sgn_gi = dg(i) > 0 ? 1 : -1;
+    const auto dda_ddg =
+        (1 - d * a[i] * sgn_gi) / (power<2>(1 + theta * d * abs(dg[i])));
+    dfg_ddg(i, i) += dt * dv * C * theta * dda_ddg;
+    for (size_type j = 0; j != Nss; ++j) {
+      const auto sgn_gj = dg(j) > 0 ? 1 : -1;
+      const auto dr = Q * m(i, j) * theta * b * exp_bp[j] * sgn_gj;
+      dfg_ddg(i, j) += dt * dv * dr * sgn;
+    }
+  }
+}
+
+@UpdateAuxiliaryStateVariables {
+  using size_type = unsigned short;
+  for (size_type i = 0; i != Nss; ++i) {
+    p[i] += abs(dg[i]);
+    const auto da =  //
+        (dg[i] - d * a[i] * abs(dg[i])) / (1 + theta * d * abs(dg[i]));
+    a[i] += da;
+  }
+}

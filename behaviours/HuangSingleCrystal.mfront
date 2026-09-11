@@ -1,0 +1,86 @@
+@DSL ImplicitFiniteStrain;
+@Behaviour HuangFiniteStrainSingleCrystalViscoPlasticity;
+@Author Juergen Almanstoetter, Thomas Helfer;
+@Date 25 / 09 / 2017;
+
+@Description {"Huang's dislocation-density-free power-law FCC single\n crystal viscoplasticity (gallery FiniteStrainSingleCrystalHuang),\n adapted for OpenRadioss:\n - the gallery @MaterialProperty list converted to @Parameter\n   defaults so the /MAT/USER01 card needs no extra values;\n - elastic constants declared like the Meric-Cailletaud variant;\n - the Abaqus orthotropy management policy line removed;\n - @Epsilon relaxed from the gallery value to 1e-11 (MPa stress\n   scales, same recipe as the Meric-Cailletaud adaptation).\n\n Parameters are copper-like FCC values (Huang 2009-style power-law\n flow: slip rate = da*(tau/y)^m with m the rate exponent)."};
+
+@ModellingHypothesis Tridimensional;
+@OrthotropicBehaviour;
+
+@Algorithm NewtonRaphson;
+@Theta 1;
+@Epsilon 1.e-11;
+
+@Brick FiniteStrainSingleCrystal{
+  young_modulus1 : 208000,
+  young_modulus2 : 208000,
+  young_modulus3 : 208000,
+  poisson_ratio12 : 0.3,
+  poisson_ratio23 : 0.3,
+  poisson_ratio13 : 0.3,
+  shear_modulus12 : 80000,
+  shear_modulus23 : 80000,
+  shear_modulus13 : 80000
+};
+
+@CrystalStructure FCC;
+@SlidingSystem <0,1,-1>{1,1,1};
+
+@Parameter h0 = 180.0;
+@Parameter tau_sat = 110.0;
+@Parameter tau0 = 55.0;
+@Parameter m = 10.0;
+@Parameter da = 0.001;
+@Parameter r = 1.0;
+
+//! Cumulative shear strain on slip systems
+@AuxiliaryStateVariable real gc;
+@LocalVariable real dgc;
+
+//! Slip system strength
+@AuxiliaryStateVariable real y[Nss];
+@LocalVariable real dy[Nss];
+
+@InitLocalVariables{
+  gc = real{};
+  for (unsigned short i = 0; i != Nss; ++i) {
+    y[i] = tau0;
+  }
+}
+
+@Integrator{
+  // Strength of slip system y[i]
+  dgc = real{};
+  for (unsigned short i = 0; i != Nss; ++i) {
+    dgc += abs(dg[i]);
+  }
+  // self-hardening
+  const auto hb = h0 / power<2>(std::cosh((h0 * (gc + dgc)) / (tau_sat - tau0)));
+  // plastic slip
+  for (unsigned short i = 0; i != Nss; ++i) {
+    // Strain hardening
+    dy[i] = real{};
+    for (unsigned short j = 0; j != Nss; ++j) {
+      const auto qab = (ss.areCoplanar(i, j)) ? 1 : r;
+      // Strain hardening increment
+      dy[i] += qab * hb * abs(dg[j]);
+    }
+    // Resolved shear stress
+    const auto tau = ss.mu[i] | M;
+    if (abs(tau) > 0) {
+      const auto y_ = y[i] + dy[i];
+      const auto sgn = tau / abs(tau);
+      const auto hsi = dt * da * pow(abs(tau / y_), m - 1) / y_;
+      fg[i] -= hsi * abs(tau) * sgn;
+      const auto Hsi = hsi * m;
+      dfg_ddeel(i) = -Hsi * (ss.mu[i] | dM_ddeel);
+      dfg_ddg(i, i) -= m * fg[i] * hb / y_;
+    }
+  }
+} // end of @Integrator
+
+@UpdateAuxiliaryStateVariables{
+  gc += dgc;
+  y += dy;
+} // end of @UpdateAuxiliaryStateVariables

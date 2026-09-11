@@ -125,11 +125,11 @@ CASES = {
             ("Z", STRAIN * L / math.sqrt(3), 5, 6)],
 }
 
-for lattice in ("fcc", "bcc"):
-    for axis, dirs in CASES.items():
+for lattice in ("fcc", "bcc", "hcp", "huang"):
+    for axis in ("001", "111") if lattice in ("hcp", "huang") else ("001", "011", "111"):
         name = f"{lattice}_{axis}"
         with open(os.path.join(HERE, f"{name}_0000.rad"), "w") as f:
-            f.write(starter(name, dirs))
+            f.write(starter(name, CASES[axis]))
         with open(os.path.join(HERE, f"{name}_0001.rad"), "w") as f:
             f.write(engine(name))
         print(f"wrote {name}_000{{0,1}}.rad")

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Physics check for the crystal-schmid single-element suite.
 
-Six single-brick tension runs ({fcc,bcc} x {[001],[011],[111]}).
+Ten single-brick tension runs: {fcc,bcc} x {[001],[011],[111]} plus
+{hcp,huang} x {[001]} (hcp: [001] only; huang: [001]+[111]).
 
 IMPORTANT scope note: a single brick with a rigidly translated loading
 face can only represent uniaxial stress along a CUBE axis. The [011] and
@@ -15,9 +16,13 @@ cases gate on what they CAN validate:
      are duals with identical Schmid factors and the same parameters —
      FCC vs BCC agree on every axis (<= 12%)
   2. [001] uniaxiality: the only kinematically clean case — the
-     transverse stress stays below 5% of the axial stress
+     transverse stress stays below 5% of the axial stress (all lattices)
   3. all runs terminate normally with equal cycle counts per axis
      (identical dt trajectory)
+  4. HCP and Huang complete cleanly at [001]: their [001] flow stress
+     must be within a factor 2.5 of the FCC one (different flow rules
+     and CRSS values, but same order of magnitude; no native reference
+     exists — this is an order-of-magnitude physics gate)
 
 Usage: ./check.py
 """
@@ -63,8 +68,10 @@ def metrics(root, d):
 
 def main():
     res = {}
-    for lattice in ("fcc", "bcc"):
-        for axis, d in AXES.items():
+    for lattice, axes in (("fcc", AXES), ("bcc", AXES),
+                          ("hcp", {"001": AXES["001"]}),
+                          ("huang", {"001": AXES["001"], "111": AXES["111"]})):
+        for axis, d in axes.items():
             root = f"{lattice}_{axis}"
             m = metrics(root, d)
             if m is None:
@@ -100,6 +107,17 @@ def main():
             fail = 1
         else:
             print(f"cycles {axis}: {cf} == {cf} OK")
+    # 4. HCP and Huang order-of-magnitude gate vs FCC at [001]
+    fcc001 = abs(res[("fcc", "001")]["axial"])
+    for lattice in ("hcp", "huang"):
+        if (lattice, "001") in res:
+            s = abs(res[(lattice, "001")]["axial"])
+            r = s / fcc001
+            print(f"{lattice} [001]: {s:.2f} MPa "
+                  f"({r:.2f}x the FCC flow stress)")
+            if not (0.4 < r < 2.5):
+                print(f"{lattice}: FLOW-STRESS ORDER GATE FAILED")
+                fail = 1
     print("SCHMID CHECK " + ("FAILED" if fail else "PASSED"))
     return fail
 
