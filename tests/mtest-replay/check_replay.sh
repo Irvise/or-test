@@ -31,7 +31,7 @@ compare() {  # name, replay-script, timeline, output-file
   local rc
   rc=$($PY "$HERE/compare.py" "$HERE/$3" "$HERE/$4" "$TOL")
   echo "$1 $rc"
-  [ "$rc" = "PASS" ]
+  [ "${rc%% *}" = "PASS" ]
 }
 
 build_generic crystal MericCailletaudSingleCrystal.mfront || exit 1

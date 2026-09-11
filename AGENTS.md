@@ -220,17 +220,60 @@ via MTest (generic interface): uniaxial stress along material z gives
 sigma_zz = -9044 at eps_zz = -0.18 ≈ E3*eps_zz = -9000 ✓ (0.5%
 numerical).
 
-The OpenRadioss wire runs (the engine's ISORTH=1 frame handling via
-/PROP/TYPE6 rotates strains into the material frame and rotates the
-returned stress back). RESOLVED 2026-09-04: the /PROP/TYPE6 card-format
-error was a deck-authoring issue (strict fixed-column layout, see
-ortho/README.md). However, a NEW limitation was established: the
 MREPLOC local frame rotates with the element (~14 deg under gamma=0.6
 shear) and the self-accumulated strain is frame-blind, so orthotropic
 results under /PROP/TYPE6 diverge from native LAW12 (5824 vs 17000 on
 sig_xy). Isotropic laws are unaffected. See ortho/README.md for the
-full analysis; orthotropic laws should avoid /PROP/TYPE6 under finite
-rotation until frame-objective accumulation is implemented.
+full analysis. A frame-objective accumulation is now implemented
+(2026-09, tfel commit 0784e0d91): the @OpenRadiossFramePolicy keyword
+selects 'objective' (store the local-frame rotation R in extra UVAR
+slots and re-express the accumulated strain / previous F / persistent
+deformation-gradient isvs with Q = R_new^T R_old before each law call)
+or 'legacy' (default). EMPIRICAL: USERBUF%R11..R33 = the material frame
+in global coordinates under /PROP/TYPE6 and ALL ZEROS without it — so
+the transform is a safe no-op for PROP-less cases. FIRST VALIDATION
+FAILED: with 'objective' the ortho/ LAW12 shear gate got WORSE (both
+Q = R^T R and its inverse tested); the engine's DEPS measure under the
+ISORTH formulation lifecycle is not the clean rotating-frame measure —
+the investigation is open (see ismstr4-investigation/). 'legacy'
+restores all validated behaviour bit-exact (ortho-law, crystal,
+crystal-bcc baselines exact; dogbone Schmid 1.540). Isotropic laws are
+unaffected.
+
+## Data channels: what the engine exposes to user laws (A.3, confirmed)
+
+The COMPLETE channel set between the engine and a user law is the
+ULAWINTBUF structure (Tools/userlib_sdk/source/modules/law_userso.F,
+TYPE ULAWINTBUF): NCYCLE + element pointers, frame R11..R33, EPS/EPSP/
+UPS/DEPS/FPS, old stress SIGO, RHO0, TEMP, DVOL, TB/BFRAC (high
+explosive) in; SIGN/SIGV/DPLA out. There is NO user work buffer for
+solids in this SDK (no BUFRW/BUFRD). Therefore:
+- persistent per-element law data => UVAR, sized by NUVAR as declared
+  in the starter's LECMUSER routine (the interface sets NUVAR =
+  nstatev + interface slots);
+- model-level data => UPARAM (NUPARAM values read by LECMUSER from the
+  /MAT card) plus tables/functions via the standard starter mechanisms.
+The user's premise is confirmed: anything a law needs beyond these
+channels must be declared/stored in the starter subroutine.
+
+## Failure/erosion strategies (A.4 survey — nothing wired)
+
+The engine ships ~40 native failure models under
+engine/source/materials/fail/ (johnson_cook, gene1/Gene1 criteria,
+cockroft_latham, hoffman, hashin, lemaitre, mullins_or, puck, tsaihill,
+tsaiwu, wierzbicki, wilkins, tensstrain, orthstrain, tabulated, ...).
+They are driven by element quantities the user law can influence:
+- USERBUF%DPLA (incremental equivalent plastic strain) — consumed by
+  /FAIL/JOHNSON and friends (validated: erosion/ and erosion-block/);
+- OFF (element deletion flag) — the law can write OFF=0 directly
+  (validated via Broken/Damage isv wiring: Broken non-zero or Damage=1
+  deletes the element);
+- native law-internal failure (built-in laws like LAW44 do their own
+  OFF handling; not available to user laws).
+Strategy guidance: prefer law-side Damage/Broken when the failure
+driver is a law-internal quantity (slip, damage variable); prefer
+/FAIL/<model> when the driver maps onto DPLA or standard criteria.
+Nothing further is wired into the interface.
 
 ## Temperature wire (validated)
 

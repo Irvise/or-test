@@ -67,6 +67,12 @@ out=$(cd "$HERE/single-element/crystal-restart" && timeout 1200 \
 record crystal-restart $?
 [ $? -ne 0 ] && echo "$out" | tail -3
 
+# viscoplastic relaxation (ramp+hold, n=10/30)
+out=$(cd "$HERE/single-element/crystal-relax" && timeout 1200 \
+      ./run.sh 2>&1)
+record crystal-relax $?
+[ $? -ne 0 ] && echo "$out" | tail -3
+
 # geometry-modelled cases (Gmsh mesh / Python RVE); slower
 if [ "${FULL:-0}" = "1" ]; then
   out=$(cd "$HERE/crystal/dogbone-fcc" && timeout 2400 ./run.sh 2>&1)
@@ -75,6 +81,12 @@ if [ "${FULL:-0}" = "1" ]; then
 
   out=$(cd "$HERE/crystal/polycrystal" && timeout 2400 ./run.sh 2>&1)
   record polycrystal $?
+  [ $? -ne 0 ] && echo "$out" | tail -3
+
+  # law-side crystal-rotation check (MTest, generic interface)
+  out=$(cd "$HERE/crystal/mtest-orient" && timeout 1200 \
+        ./run_check.py 2>&1)
+  record mtest-orient $?
   [ $? -ne 0 ] && echo "$out" | tail -3
 fi
 

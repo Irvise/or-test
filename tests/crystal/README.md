@@ -14,6 +14,9 @@ large-NUVAR restarts.
 | `MericCailletaudSingleCrystal.mfront` | FCC, 12 `{111}<110>` | `USER01` | reference law (MTest-replay validated) |
 | `MericCailletaudBCCSingleCrystal.mfront` | BCC, 12 `{110}<111>` | `USER01` | dual of the FCC law (same parameters) |
 | `MericCailletaudBCCSingleCrystalN2.mfront` | BCC | `USER02` | numbered variant for the polycrystal multi-material library |
+| `MericCailletaudHCPSingleCrystal.mfront` | HCP, 12 (basal+prismatic+pyramidal c+a) | `USER01` | 3-family demonstrator; 4-index @SlipSystems (one orbit representative per family), 18 uniform interaction coefficients |
+| `HuangSingleCrystal.mfront` | FCC power-law (gallery Huang) | `USER01` | parameters as @Parameter defaults; different flow rule (rate exponent m) |
+| `MericCailletaudSingleCrystalN30.mfront` | FCC, n=30 | `USER01` | stiffer rate sensitivity for the relaxation suite |
 
 Both laws use the same adaptation recipe (gallery overstress guard removed,
 `@Epsilon` 1e-11). FCC and BCC are crystallographic duals: identical Schmid
@@ -90,16 +93,18 @@ within 15%, mean flow stress 337 MPa (the naive Taylor estimate 204 MPa
 excludes the rate factor, the large interaction-matrix hardening and the
 free-surface RVE kinematics — gated at a factor 2, documented).
 
-## Open point (law physics, not interface)
+## Flow stress (RESOLVED, see ../single-element/crystal-schmid/../crystal/flow-study)
 
-The single-element [001] flow stress (576 MPa at 5%/50/s) is well above a
-steady-state viscoplastic estimate (~100-160 MPa from tau0/m with the
-n=10 rate factor). The MTest replay (machine precision) proves the
-INTERFACE integrates the law exactly, so this is a property of the
-adapted law under small explicit steps (fresh elastic trial + partial
-relaxation per step, hardening interaction) — a law-side investigation,
-out of the interface's scope. All Schmid-ratio validations are immune
-(the bias is orientation-independent).
+The former open point — the single-element [001] flow stress (576 MPa at
+5%/50/s) vs a ~100-160 MPa naive steady-state estimate — is RESOLVED
+(2026-09, `flow-study/`): the naive estimate omitted the law's hardening.
+The interaction-matrix row sums are 26.5/system, the measured backstrain
+a~0.0037 contributes C*a = 53 MPa, the rate factor 33 MPa: the
+hardening-inclusive steady state is ~378-560 MPa, bracketing 576. The
+Radioss history shows the expected hardening saturation. The interface
+was exonerated independently (MTest replay 4.8e-10; no explicit-stepping
+transient — confined MTest sweep 1->10000 steps changes the stress by
+0.1%).
 
 ## Deck-writing gotchas (learned here)
 

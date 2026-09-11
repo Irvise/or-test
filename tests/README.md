@@ -77,8 +77,20 @@ single-element/           single 8-node brick cases (fast, diagnostic)
   crystal-restart/    true /RERUN mid-run continuation vs single-shot
                       (run_restart.sh; deck-name run-number mechanics)
   crystal-robust/     crystal threads determinism (run_threads.sh)
+  crystal-relax/      viscoplastic relaxation: ramp+hold, n=10/30 pair
+                      (run.sh/check.py; lateral-confinement findings)
+  ismstr4-investigation/  Ismstr=4 user-law degradation root cause
+                      (instrumented reproduction + engine source trace)
 
 crystal/                  crystal-plasticity geometry tests (README inside)
+  dogbone-fcc/        Gmsh tet10 dogbone, crystal [001] vs [111] through
+                      /PROP/TYPE6 + /SKEW/FIX: Schmid ratio 1.54 vs 1.5
+  polycrystal/        Python Voronoi RVE, 8 oriented grains (hexa),
+                      FCC + BCC laws in one library via
+                      @OpenRadiossMaterialNumber; per-grain TYPE6 skews
+  flow-study/         flow-stress investigation (B.5): the open point
+                      RESOLVED — naive estimate omitted hardening
+  mtest-orient/       law-side crystal-rotation check (MTest confined)
   dogbone-fcc/        Gmsh tet10 dogbone, crystal [001] vs [111] through
                       /PROP/TYPE6 + /SKEW/FIX: Schmid ratio 1.54 vs 1.5
   polycrystal/        Python Voronoi RVE, 8 oriented grains (hexa),
