@@ -384,6 +384,51 @@ on its numbers.
   Fortran engine; use `std::fprintf(stderr, ...)` (unbuffered) for
   instrumented builds.
 
+### Crystal test family (2026-09, see tests/crystal/README.md)
+
+- BCC law added (`MericCailletaudBCCSingleCrystal.mfront`,
+  `@SlidingSystem<1,1,1>{1,-1,0}` — the direction must lie IN the plane,
+  `<111>{110}` is rejected as ill-defined). Numbered variant `...N2`
+  (`@OpenRadiossMaterialNumber 2`) for multi-material libraries.
+- Single-brick crystal suite (`crystal-schmid/`): FCC-vs-BCC duality
+  validated to 0.1% on [001]/[111], 10% on [011]; [001] uniaxiality
+  0.00% transverse. SCOPE: one brick with a rigidly translated face can
+  only load along a cube axis — the [011]/[111] decks are mixed
+  extension+shear states (documented in check.py); orientation-dependent
+  Schmid ratios are validated on the dogbone instead.
+- /PROP/TYPE6 + /SKEW/FIX WORKS for finite-strain user laws (Ismstr=10):
+  the engine rotates F into the material frame (MREPLOC + MROTENSNS in
+  usermat_solid.F MTN==99 branch) before the law and rotates the returned
+  stress back (mrotens with transposed R). The wrapper is frame-blind and
+  needs no changes. Dogbone evidence: crystal [111] vs [001] pull ratio
+  1.540 vs ideal Schmid 1.5 (2.7%). Skew card: /SKEW/FIX takes Y' and Z'
+  (X' = Y'xZ'); the TYPE6 card references skew_ID with REFPLANE=0/Iorth=0.
+- True restart mechanics (crystal-restart/): the run number comes from
+  the ENGINE DECK NAME (-i <root>_000N.rad); /RUN/<root>/<n> picks up
+  <root>_<n-1>_<proc>.rst; /RERUN/<root>/<n> picks up <root>_<n>_<proc>.rst
+  and takes Tstop from the .rst; a /RERUN leg produces NO cycle table and
+  NO animations (output schedules restored from the .rst stop matching) —
+  surface resumed trajectories through a follow-up /RUN leg. /RESTART is
+  NOT a valid keyword in this build. Pickup fidelity: 0.000% stress over
+  50 pre-restart frames; final stress 0.000%; energy within 4.6% (the
+  /RERUN leg drifts in dt — Radioss does not restore the dt-growth
+  limiter history; interface-independent).
+- Threads determinism holds for the 33-slot crystal state (Fe 9 + p[12]
+  + a[12] + interface F 9): -nt 1 vs -nt 4 bit-identical animations.
+- Polycrystal RVE (Python Voronoi on a structured hexa grid, 8 grains,
+  per-grain TYPE6 skews, FCC USER01 + BCC USER02 in ONE library):
+  orientation spread 1.37 in grain flow stresses, FCC/BCC families within
+  15%, mean flow 337 MPa (naive Taylor 204 — excludes rate factor,
+  interaction hardening and free-surface kinematics; open point: the
+  single-element [001] flow stress 576 MPa at 5%/50/s is ~4x a
+  steady-state viscoplastic estimate — the MTest replay proves the
+  interface integrates the law exactly, so this is law-side behaviour
+  under small explicit steps, out of interface scope).
+- Deck-writing gotchas added: /NODE and /FUNCT fields are 20-char; FUNCT
+  data must be terminated by the next keyword card (a blank line reads as
+  a (0,0) point); /GRNOD lists are packed 10/line; /PROP/TYPE6 Isolid
+  line uses 10-char fields with 10-char gaps (Iframe cols 71-80).
+
 ## Orthotropic strain-based laws (Hill48)
 
 - `behaviours/OrthotropicLinearHardeningOpenRadioss.mfront`: gallery

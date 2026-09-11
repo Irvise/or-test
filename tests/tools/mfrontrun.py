@@ -85,9 +85,9 @@ def trajectory(out_path):
 
 def anim_to_vtk(anim_path):
     """Convert a Radioss animation file to vtk text via anim_to_vtk."""
-    r = subprocess.run([ANIM_TO_VTK, anim_path], capture_output=True, text=True,
+    r = subprocess.run([ANIM_TO_VTK, anim_path], capture_output=True,
                        timeout=120)
-    return r.stdout
+    return r.stdout.decode("utf-8", errors="replace")
 
 
 def stress_from_vtk(vtk_text):

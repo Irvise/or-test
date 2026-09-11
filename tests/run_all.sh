@@ -51,6 +51,33 @@ out=$(cd "$HERE/single-element/threads" && timeout 900 ./run_threads.sh 2>&1)
 record threads $?
 [ $? -ne 0 ] && echo "$out" | tail -3
 
+# --- crystal plasticity suite (see tests/crystal/README.md) ---------------
+out=$(cd "$HERE/single-element/crystal-schmid" && timeout 1200 \
+      ./run_all_schmid.sh 2>&1)
+record crystal-schmid $?
+[ $? -ne 0 ] && echo "$out" | tail -3
+
+out=$(cd "$HERE/single-element/crystal-robust" && timeout 900 \
+      ./run_threads.sh 2>&1)
+record crystal-threads $?
+[ $? -ne 0 ] && echo "$out" | tail -3
+
+out=$(cd "$HERE/single-element/crystal-restart" && timeout 1200 \
+      ./run_restart.sh 2>&1)
+record crystal-restart $?
+[ $? -ne 0 ] && echo "$out" | tail -3
+
+# geometry-modelled cases (Gmsh mesh / Python RVE); slower
+if [ "${FULL:-0}" = "1" ]; then
+  out=$(cd "$HERE/crystal/dogbone-fcc" && timeout 2400 ./run.sh 2>&1)
+  record dogbone-fcc $?
+  [ $? -ne 0 ] && echo "$out" | tail -3
+
+  out=$(cd "$HERE/crystal/polycrystal" && timeout 2400 ./run.sh 2>&1)
+  record polycrystal $?
+  [ $? -ne 0 ] && echo "$out" | tail -3
+fi
+
 # --- dogbone (optional) ---------------------------------------------------
 if [ "${FULL:-0}" = "1" ]; then
   out=$(cd "$HERE/dogbone/tet4" && timeout 900 \

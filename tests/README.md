@@ -70,6 +70,20 @@ single-element/           single 8-node brick cases (fast, diagnostic)
   erosion/            single-element erosion decks (mfront vs native pairs)
   erosion-block/      2x2x2 gmsh block: /FAIL/JOHNSON consumes the law's
                       DPLA and erodes 3 of 8 elements mid-run (README inside)
+  crystal/            Meric-Cailletaud FCC single crystal (finite-strain
+                      brick), Ismstr=10 (mfront only)
+  crystal-schmid/     single-brick crystal suite {fcc,bcc} x [001]/[011]/
+                      [111] (gen_decks.py; run_all_schmid.sh + check.py)
+  crystal-restart/    true /RERUN mid-run continuation vs single-shot
+                      (run_restart.sh; deck-name run-number mechanics)
+  crystal-robust/     crystal threads determinism (run_threads.sh)
+
+crystal/                  crystal-plasticity geometry tests (README inside)
+  dogbone-fcc/        Gmsh tet10 dogbone, crystal [001] vs [111] through
+                      /PROP/TYPE6 + /SKEW/FIX: Schmid ratio 1.54 vs 1.5
+  polycrystal/        Python Voronoi RVE, 8 oriented grains (hexa),
+                      FCC + BCC laws in one library via
+                      @OpenRadiossMaterialNumber; per-grain TYPE6 skews
 
 dogbone/                  3D tensile sample (Gmsh meshes)
   tet4/               ~12k first-order tets (fast benchmark mesh)
