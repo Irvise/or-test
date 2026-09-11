@@ -9,10 +9,10 @@
 *.log
 *.tmp
 *.vtk
-mfrontA*
-nativeA*
-mfrontT*
-nativeT*
+# animation + time-history run artifacts (any deck root)
+*A[0-9][0-9][0-9]
+*T01
+tmp_frame.vtk
 build_wk/
 wk/
 wk0/
@@ -26,10 +26,11 @@ b_*/
 p1/
 p2/
 pf/
+pf2/
+p3/
 metric_wk/
 wka/
 wk2/
-wkb/
 bench/wk_*/
 wkprof/
 wkcsr/
@@ -38,7 +39,9 @@ wk_csrk/
 wk_native/
 wk_mfront/
 cw_*/
-s_*/
 bw/
 nt1.anim
 nt4.anim
+truth_wk_*/
+truth_*.res
+truth.json
