@@ -38,6 +38,13 @@ case "$CASE" in
   multi-material) D="$BASE/single-element/multi-material"; B="" ; S=""; E="";;
   dispatch)       D="$BASE/single-element/multi-material/dispatch"; B="" ; S=""; E="";;
   extreme-*)    D="$BASE/single-element/extreme";     B="" ; S=""; E="";;
+  dogbone-fcc)   D="$BASE/crystal/dogbone-fcc";  B=$BEH/MericCailletaudSingleCrystal.mfront; S=dogbone_ax001_0000.rad; E=dogbone_ax001_0001.rad ;;
+  dogbone-fcc111) D="$BASE/crystal/dogbone-fcc"; B=$BEH/MericCailletaudSingleCrystal.mfront; S=dogbone_ax111_0000.rad; E=dogbone_ax111_0001.rad ;;
+  polycrystal)   D="$BASE/crystal/polycrystal";  B="" ; S=""; E="";;
+  # T is the run_metric timeout for the generic branch; the 10k-element
+  # dogbone crystal runs (build + 1000 explicit cycles) exceed the 280s
+  # default (symptom: SIGTERM at ~cycle 850, "User or system abort")
+  dogbone-fcc*)  T=1200 ;;
   *) echo "unknown case: $CASE"; exit 1 ;;
 esac
 
@@ -166,8 +173,21 @@ case "$CASE" in
     echo "$CASE FAILED (stresses too close: $S7 vs $S12 — dispatch may be broken)"
     exit 1
     ;;
+  polycrystal)
+    # two crystal laws (USER01 + USER02) in one library; build + run via
+    # the dedicated runner (the metric timeout is much larger: the
+    # two-law mfront build alone takes minutes)
+    cd "$D" || exit 1
+    T=2400 MAXTIME=2400 ./run.sh > run_metric.log 2>&1
+    if [ $? -ne 0 ]; then
+      echo "$CASE FAILED"; tail -3 run_metric.log; exit 1
+    fi
+    lasta=$(ls -v wk/polycrystalA[0-9][0-9][0-9] 2>/dev/null | tail -1)
+    echo "$CASE $($TOOL metrics wk/polycrystal_0001.out ${lasta:+$lasta})"
+    ;;
   *)
-    timeout 280 $R "$B" "$S" "$E" . > run.log 2>&1
+    T=${T:-280}
+    timeout $T $R "$B" "$S" "$E" . > run.log 2>&1
     if [ $? -ne 0 ]; then
       echo "$CASE FAILED"; tail -3 run.log; exit 1
     fi

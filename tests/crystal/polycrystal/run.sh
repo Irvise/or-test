@@ -47,6 +47,7 @@ if [ -n "$MAXTIME" ]; then RUN="timeout $MAXTIME"; else RUN=""; fi
 $RUN $ENGINE -nt "$OMP_NUM_THREADS" -i polycrystal_0001.rad > engine.log 2>&1
 [ $? -ne 0 ] && [ -z "$MAXTIME" ] && { echo "FAILED: engine"; grep -a ERROR polycrystal_0001.out | head -5; exit 1; }
 grep -a "TOTAL NUMBER OF CYCLES" polycrystal_0001.out | tail -1
+cd ..
 echo "=== done ==="
 
 echo "=== physics check ==="
