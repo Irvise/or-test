@@ -1,0 +1,75 @@
+#RADIOSS STARTER
+/BEGIN
+fcc_011
+       110         0
+                  Mg                  mm                   s
+                  Mg                  mm                   s
+/MAT/USER01/1
+MFront_crystal
+#              RHO_I
+7.8E-9
+
+/PROP/SOLID/1
+steel_prop
+#   Isolid    Ismstr               Icpre               Inpts      Irot    Iframe                  dn
+         0        10         0         0         0         0         0
+#                q_a                 q_b                   h
+         0         0         0
+
+/NODE
+         1                   0                   0                   0
+         2                10.0                   0                   0
+         3                10.0                10.0                   0
+         4                   0                10.0                   0
+         5                   0                   0                10.0
+         6                10.0                   0                10.0
+         7                10.0                10.0                10.0
+         8                   0                10.0                10.0
+
+/BCS/1
+fixed_bottom
+#  Tra rot   skew_ID  grnod_ID
+   111 111         0        11
+/GRNOD/NODE/11
+bottom
+         1         2         3         4
+
+/PART/1
+fcc_011
+         1         1         0
+/BRICK/1
+         1         1         2         3         4         5         6         7         8
+
+/FUNCT/2
+ramp_y
+#                  X                   Y
+                   0                   0
+               0.001 0.35355339059327373
+/FUNCT/3
+ramp_z
+#                  X                   Y
+                   0                   0
+               0.001 0.35355339059327373
+/GRNOD/NODE/4
+top_y
+         5         6         7         8
+/IMPDISP/4
+pull_y
+#   Ifunct       DIR     Iskew   Isensor   Gnod_id     Frame
+         2         Y         0         0         4         0
+#            Scale_x             Scale_y              Tstart               Tstop
+                   1                   0                   0                   0
+
+
+/GRNOD/NODE/5
+top_z
+         5         6         7         8
+/IMPDISP/5
+pull_z
+#   Ifunct       DIR     Iskew   Isensor   Gnod_id     Frame
+         3         Z         0         0         5         0
+#            Scale_x             Scale_y              Tstart               Tstop
+                   1                   0                   0                   0
+
+
+/END
