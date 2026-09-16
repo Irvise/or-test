@@ -36,6 +36,10 @@
 
 //! Cumulative shear strain on slip systems
 @AuxiliaryStateVariable real gc;
+// entry name wires the interface's DPLA channel: the incremental
+// equivalent viscoplastic strain (USERBUF%DPLA = gc(t+dt) - gc(t))
+// consumed by native failure models (/FAIL/JOHNSON, ...)
+gc.setGlossaryName("EquivalentViscoplasticStrain");
 @LocalVariable real dgc;
 
 //! Slip system strength
