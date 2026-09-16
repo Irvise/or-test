@@ -1,0 +1,87 @@
+#RADIOSS STARTER
+/BEGIN
+cowper_native_law12
+       110         0
+                  Mg                  mm                   s
+                  Mg                  mm                   s
+#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|
+/MAT/LAW12/1
+Native_LAW12
+#              RHO_I
+              1.0E-9
+#                E11                 E22                 E33
+              70000.              40000.              15000.
+#               NU12                NU23                NU31
+                 .25                 .35                 .30
+#                G12                 G23                 G31
+              30000.               5000.              10000.
+#           sigma_t1            sigma_t2            sigma_t3               delta
+               1.E30               1.E30               1.E30                  0.
+#                  B                   n                fmax
+               1.E30                  0.               1.E30
+#          sigma_1yt           sigma_2yt           sigma_1yc           sigma_2yc
+               1.E30               1.E30               1.E30               1.E30
+#         sigma_12yt          sigma_12yc          sigma_23yt         sigma_23yc
+               1.E30               1.E30               1.E30               1.E30
+#          sigma_3yt           sigma_3yc          sigma_13yt          sigma_13yc
+               1.E30               1.E30               1.E30               1.E30
+/PROP/TYPE6/1
+ortho_frame
+#   Isolid    Ismstr   Icpre     NPT                              Iframe
+         0         1                   0                   0                   0
+#                q_a                 q_b                   h
+                   0                   0                   0
+#                Vx                  Vy                  Vz            SKEW_ID  REFPLANE  ORTH
+                   1                   0                   0         0         0         1
+#                Phi
+                   0
+#            deltaT_min
+              1.0E-6
+/NODE
+         1                   0                   0                   0
+         2                  10                   0                   0
+         3                  10                  10                   0
+         4                   0                  10                   0
+         5                   0                   0                  10
+         6                  10                   0                  10
+         7                  10                  10                  10
+         8                   0                  10                  10
+#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|
+/BCS/1
+fixed_all
+#  Tra rot   skew_ID  grnod_ID
+   111 111         0         6
+/GRNOD/NODE/6
+all_nodes
+         1         2         3         4         5         6         7         8
+#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|
+/PART/1
+cowper_single
+         1         1         0
+/BRICK/1
+         7         1         2         3         4         5         6         7         8
+#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|
+/FUNCT/1
+shear_ramp
+#                  X                   Y
+                   0                   0
+               0.001                   6
+#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|
+/IMPDISP/1
+shear_x
+#   Ifunct       DIR     Iskew   Isensor   Gnod_id     Frame
+         1         X         0         0         5         0
+#            Scale_x             Scale_y              Tstart               Tstop
+                    1                   0                   0                   0
+/GRNOD/NODE/5
+top_nodes
+         5         6         7         8
+#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|
+/TH/BRICK/1
+brick_th
+#     var1      var2      var3      var4      var5      var6      var7      var8      var9     var10
+DEF
+#    ELTid
+         7
+#---1----|----2----|----3----|----4----|----5----|----6----|----7----|----8----|----9----|---10----|
+/END
