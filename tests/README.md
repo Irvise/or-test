@@ -129,8 +129,33 @@ cd single-element/extreme
 ./check_baseline.sh --update
 ```
 
+Threading: all runs default to 8 OpenMP threads (`run_test.sh`;
+override with OMP_NUM_THREADS). Verified bit-exact against the pinned
+baselines (`single-element/threads`, `crystal-robust` test thread
+invariance by design). Two caveats: the engine's ERROR-exit path
+segfaults under threads and the unflushed listing then hides the
+diagnostic — abort-expecting gates (nan-probe) are pinned to 1 thread
+in run_metric.sh; and the extreme-pair metric extraction matches the
+cycle table by any element id (the trailing id varies with thread
+scheduling).
+
 `MAXTIME=<seconds> ./run_test.sh ...` adds a wall-clock guard (recommended
 for long decks; the runner aborts if the engine exceeds it).
+
+Baseline procedure (when the interface changes):
+
+1. `./check_baseline.sh` must PASS before any interface change.
+2. Make the change; run `./run_all.sh` and confirm the intended
+   differences are the only ones.
+3. `./check_baseline.sh --update` regenerates `baseline/results.txt`
+   (fast single-element cases 280s each; geometry cases
+   dogbone-fcc/fcc111, polycrystal, hexbar-001/111 get 2400s).
+4. Commit `baseline/results.txt` together with the interface change
+   and note the cause of the drift in the commit message. NEVER
+   regenerate to mask an unexplained diff.
+5. New case: add it to `run_metric.sh` (with a timeout override if it
+   is a mesh case), to the `check_baseline.sh --update` list, and pin
+   its entry in `baseline/results.txt`.
 
 ## Analysing results: tools/mfrontrun.py
 
