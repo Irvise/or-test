@@ -381,9 +381,13 @@ and need rk54. Batch integration would recover only ~5% - not worth it.
 
 The CowperSymonds law is also exercised through MTest's generic
 interface (independent driver). Both strain-driven cases run SUCCESS.
-The analytic reference script (analytic_check.py) is approximate and
-currently disagrees with mtest — refining it is open work; do not gate
-on its numbers.
+The former analytic_check.py script was removed (2026-09): its hand
+CS model (per-step secant solve with the plastic-strain-rate factor)
+does not match the StandardElastoViscoPlasticity brick's
+StrainRateSensitive hardening convention, and reconciling it would
+mean re-deriving the brick's semantics for no gate value — the law is
+already gated against native LAW44 (law44-shear, extreme pairs), the
+strongest available ground truth.
 
 ## Golden baseline and suite runner
 
