@@ -17,13 +17,20 @@ if n < len(TL):
 # crystal: columns t, F(9), S(6); olh: t, strain(6), S(6)
 off = 10 if 'F1' in TL[0] else 7
 errs = []
+nskip = 0
 for i in range(n):
+    # engine sub-step segments are replay pieces, not cycle-end states:
+    # MTest integrates the whole segment in one Newton, so only the
+    # cycle-end (full_step) records are compared
+    if TL[i].get('sub'):
+        nskip += 1
+        continue
     s_me = rows[i + 1][off:off + 6]
     s_rad = TL[i]['S1']
     e = max(abs(a - b) / max(1.0, abs(b)) for a, b in zip(s_me, s_rad))
     errs.append(e)
 mx = max(errs)
 med = sorted(errs)[len(errs) // 2]
-print(f'PASS (max={mx:.2e} med={med:.2e})' if mx < TOL
+print(f'PASS (max={mx:.2e} med={med:.2e} skipped={nskip})' if mx < TOL
       else f'FAIL (max={mx:.2e} >= {TOL})')
 sys.exit(0 if mx < TOL else 1)
