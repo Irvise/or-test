@@ -49,3 +49,5 @@ tests/crystal/huang-erosion/run_*.log
 tests/single-element/ortho/sigo-study/run_*.log
 tests/crystal/objective-study/run_*.log
 tests/crystal/objective-study/leg/
+tests/single-element/bulkv-study/run.log
+tests/single-element/bulkv-study/engine2.log
