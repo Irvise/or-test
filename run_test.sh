@@ -17,7 +17,10 @@ export RAD_USERLIB_SDK_PATH="${RAD_USERLIB_SDK_PATH:-$OPENRADIOSS_PATH/Tools/use
 export RAD_USERLIB_ARCH="${RAD_USERLIB_ARCH:-linux64_gfortran}"
 export FC=gfortran
 export OMP_STACKSIZE=400m
-export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"
+# default 8: the geometry cases (dogbone, polycrystal) scale with
+# threads; single-element cases are unaffected (verified bit-exact
+# across thread counts by single-element/threads and crystal-robust)
+export OMP_NUM_THREADS="${OMP_NUM_THREADS:-8}"
 export LD_LIBRARY_PATH="$OPENRADIOSS_PATH/extlib/h3d/lib/linux64:$OPENRADIOSS_PATH/extlib/hm_reader/linux64/:${LD_LIBRARY_PATH:-}"
 
 MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"

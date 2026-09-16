@@ -7,7 +7,7 @@ export RAD_CFG_PATH=$OPENRADIOSS_PATH/hm_cfg_files
 export RAD_USERLIB_SDK_PATH="${RAD_USERLIB_SDK_PATH:-$OPENRADIOSS_PATH/Tools/userlib_sdk/userlib_sdk}"
 export RAD_USERLIB_ARCH="${RAD_USERLIB_ARCH:-linux64_gfortran}"
 export FC=gfortran
-export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"
+export OMP_NUM_THREADS="${OMP_NUM_THREADS:-8}"
 export OMP_STACKSIZE=400m
 export LD_LIBRARY_PATH="$OPENRADIOSS_PATH/extlib/h3d/lib/linux64:$OPENRADIOSS_PATH/extlib/hm_reader/linux64/:${LD_LIBRARY_PATH:-}"
 

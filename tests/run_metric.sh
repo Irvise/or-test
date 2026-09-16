@@ -62,7 +62,11 @@ fi
 
 case "$CASE" in
   nan-probe)
-    timeout 280 $R "$B" "$S" "$E" . > run.log 2>&1
+    # pinned to 1 thread: the engine's error-exit path segfaults under
+    # OpenMP threads and the unflushed engine.log then hides the NaN
+    # diagnostic this gate greps for (the detection itself is
+    # thread-independent - the diagnostic fires identically)
+    OMP_NUM_THREADS=1 timeout 280 $R "$B" "$S" "$E" . > run.log 2>&1
     if [ $? -eq 0 ]; then
       echo "$CASE UNEXPECTED-SUCCESS"; exit 1
     fi
@@ -85,8 +89,8 @@ case "$CASE" in
       [ $? -ne 0 ] && { echo "$CASE $side FAILED"; tail -3 run.log; exit 1; }
       cd ..
     done
-    E1=$(grep -aE "^ +[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +NODE +1 " s_mfront/mfront_0001.out | tail -1 | awk '{print $7}')
-    E2=$(grep -aE "^ +[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +NODE +1 " s_native/native_0001.out | tail -1 | awk '{print $7}')
+    E1=$(grep -aE "^ +[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +NODE +[0-9]+ " s_mfront/mfront_0001.out | tail -1 | awk '{print $7}')
+    E2=$(grep -aE "^ +[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +NODE +[0-9]+ " s_native/native_0001.out | tail -1 | awk '{print $7}')
     C1=$(grep -a 'TOTAL NUMBER OF CYCLES' s_mfront/mfront_0001.out | grep -oE '[0-9]+' | tail -1)
     C2=$(grep -a 'TOTAL NUMBER OF CYCLES' s_native/native_0001.out | grep -oE '[0-9]+' | tail -1)
     if [ "$C1" != "$C2" ]; then echo "$CASE FAILED (cycles $C1 vs $C2)"; exit 1; fi

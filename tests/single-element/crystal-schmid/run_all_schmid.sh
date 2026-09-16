@@ -18,7 +18,7 @@ for lattice in fcc bcc hcp huang; do
     [ "$lattice" = "huang" ] && [ "$axis" != "001" ] && [ "$axis" != "111" ] && continue
     ROOT="${lattice}_${axis}"
     echo "--- $ROOT ---"
-    OMP_NUM_THREADS="${SCHMID_NTHREADS:-4}" \
+    OMP_NUM_THREADS="${SCHMID_NTHREADS:-8}" \
       $R "$B" ${ROOT}_0000.rad ${ROOT}_0001.rad . > run_${ROOT}.log 2>&1
     [ $? -ne 0 ] && { echo "$ROOT FAILED"; tail -3 run_${ROOT}.log; FAIL=1; }
   done
