@@ -50,3 +50,12 @@ ortho-law/) or keep the element frame fixed.
 The comparison script is still `./run_cmp.sh <behaviour>` (requires
 fixing the /MAT/USER01 card to provide the 9 properties, one per line).
 `validation/` contains a self-contained analytic-check deck pair.
+
+NOTE (2026-09): the committed `native_ortho_*.rad` decks are /MAT/LAW44
+(steel JC), NOT the LAW12 twin this comparison describes. The true
+elastic LAW12 twin lives in `frame-study/nat12_*.rad` and reproduces
+the documented native sig 16999. The frame-objective machinery was
+dissected there (see frame-study/README.md): the DEPS measure under
+the ISORTH path carries lifecycle artifacts and the native response is
+not reproducible from the exposed channels — `objective` stays
+opt-in-experimental, `legacy` default.
