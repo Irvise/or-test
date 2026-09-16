@@ -68,3 +68,46 @@ signal — hence this documentation.
 - quantifying the exact measure mismatch would require instrumenting
   the engine's OFFG/SMSTR state per cycle (MFRONT_OR_DEBUG dumps only
   cover the law-side inputs).
+
+## Law-side detection feasibility (2026-09, closed: NOT possible)
+
+Audited every channel the SDK exposes to a user law:
+
+- `ULAWINTBUF` (law_userso.F): no formulation flag — NCYCLE/element
+  ids, R frame, EPSP/EPS/FPS/UPS/DEPS, SIGO, RHO0/TEMP/DVOL, TB/BFRAC,
+  SIGN/SIGV/DPLA only;
+- `ENG_GET_LAW_USER_VAR_2` (eng_get_law_user_var.F): FPS/UPS/TEMP/
+  DVOL/BFRAC + 80 reserved VAR slots, all BID (null) from the engine
+  call site (usermat_solid.F:906). A stale
+  `!DEC$ ATTRIBUTES REFERENCE :: ISMSTR` line lists ISMSTR, but the
+  actual SUBROUTINE signature (line 198) does not take it;
+- the starter's LECMUSER reads the /MAT card only (no /PROP, so no
+  Ismstr — and Ismstr is per-/PROP anyway, not per-/MAT).
+
+The only runtime discriminator is FPS != 0 (Ismstr in {10,12}), which
+the interface already uses to abort finite-strain laws cleanly.
+Ismstr=4 is indistinguishable from 1 at law level.
+
+## Upstream contribution draft (engine-side print)
+
+Minimal patch sketch, for filing against OpenRadioss (issue or PR):
+
+```
+! usermat_solid.F, MTN==99 branch entry (or the starter's LECMUSER
+! successor): one-time notice when a user solid law runs with the
+! auto-switching flag
+IF (ISMSTR == 4 .AND. NCYCLE == 0) THEN
+   CALL ANCMSG(MSGID=<new>, ANMODE=ANINFO,
+        C1='/MAT/USER99', C2='Ismstr=4 (default): user laws receive a
+        DEPS measure that is neither the clean small-strain nor the
+        total-strain measure (JLAG=1 reference updates stay active);
+        set Ismstr explicitly (1 for small-strain laws, 10/12 for
+        finite-strain laws).')
+END IF
+```
+
+Evidence to attach: this README (reproduction table, source trace,
+dt-decay mechanism) and the deck pair in this directory
+(ismstr1/ismstr4_0000/0001.rad). Suggested wording mirrors the
+interface's own abort for finite-strain laws under Ismstr not in
+{10,12}.
