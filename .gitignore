@@ -46,3 +46,4 @@ truth_wk_*/
 truth_*.res
 truth.json
 tests/crystal/huang-erosion/run_*.log
+tests/single-element/ortho/sigo-study/run_*.log
