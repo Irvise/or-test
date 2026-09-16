@@ -114,6 +114,12 @@ if [ "${FULL:-0}" = "1" ]; then
   rc=$?
   record dogbone-tet4 $rc
   [ $rc -ne 0 ] && echo "$out" | tail -3
+
+  # crystal-law DPLA -> native /FAIL/JOHNSON erosion (single brick)
+  out=$(cd "$HERE/crystal/huang-erosion" && timeout 1200 ./run.sh 2>&1)
+  rc=$?
+  record huang-erosion $rc
+  [ $rc -ne 0 ] && echo "$out" | tail -3
 fi
 
 # --- summary --------------------------------------------------------------
