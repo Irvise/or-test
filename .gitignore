@@ -53,3 +53,6 @@ tests/single-element/bulkv-study/run.log
 tests/single-element/bulkv-study/engine2.log
 tests/bench/wk_cube_*/
 tests/tools/__pycache__/
+tests/crystal/dogbone-hexa/fcc_ax*.rad
+tests/crystal/dogbone-hexa/huang_ax*.rad
+tests/crystal/dogbone-hexa/hcp_ax*.rad
