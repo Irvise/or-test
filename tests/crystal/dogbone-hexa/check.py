@@ -18,53 +18,14 @@ import re
 import subprocess
 import sys
 
-TOOL = os.path.abspath(os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools",
-    "mfrontrun.py"))
-ANIM_TO_VTK = os.environ.get(
-    "ANIM_TO_VTK",
-    os.path.join(os.environ.get("OPENRADIOSS_PATH",
-                                "/home/fernando/Build/OpenRadioss"),
-                 "Tools", "exec", "anim_to_vtk_linux64_gf"))
+TOOLDIR = os.path.abspath(os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
+sys.path.insert(0, TOOLDIR)
+import mfrontrun  # noqa: E402
+
+TOOL = os.path.join(TOOLDIR, "mfrontrun.py")
 GAUGE = (8.0, 32.0)
 RATIO_LO, RATIO_HI = 1.5 * 0.85, 1.5 * 1.15
-
-
-def gauge_sigma_xx(anim_path):
-    vtk = subprocess.run([ANIM_TO_VTK, anim_path], capture_output=True,
-                         timeout=300).stdout.decode("utf-8", "replace")
-    lines = vtk.splitlines()
-    i = next(k for k, l in enumerate(lines) if l.startswith("POINTS"))
-    npts = int(lines[i].split()[1])
-    vals = []
-    k = i + 1
-    while len(vals) < 3 * npts:
-        vals += [float(x) for x in lines[k].split()]
-        k += 1
-    pts = [(vals[j], vals[j + 1], vals[j + 2])
-           for j in range(0, 3 * npts, 3)]
-    i = next(k for k, l in enumerate(lines) if l.startswith("CELLS"))
-    ncells = int(lines[i].split()[1])
-    cells = []
-    k = i + 1
-    while len(cells) < ncells:
-        t = lines[k].split()
-        nv = int(t[0])
-        if nv in (4, 8):
-            cells.append([int(x) for x in t[1:1 + nv]])
-        k += 1
-    i = next(k for k, l in enumerate(lines) if "3DELEM_Stress" in l)
-    sv = []
-    k = i + 1
-    while len(sv) < 9 * ncells:
-        sv += [float(x) for x in lines[k].split()]
-        k += 1
-    sel = []
-    for c, cell in enumerate(cells):
-        cx = sum(pts[nn][0] for nn in cell) / len(cell)
-        if GAUGE[0] < cx < GAUGE[1]:
-            sel.append(sv[9 * c])
-    return sum(sel) / len(sel), len(sel)
 
 
 def cycles_energy(out_path):
@@ -81,7 +42,7 @@ def main():
         if not frames:
             print(f"NO FRAMES for {variant}")
             return 1
-        s, n = gauge_sigma_xx(frames[-1])
+        s, n = mfrontrun.gauge_sigma_xx(frames[-1], GAUGE)
         cyc, en = cycles_energy(f"hexbar_{variant}_0001.out")
         res[variant] = (s, n, cyc, en)
         print(f"{variant}: cycles={cyc} energy={en:.5g} "

@@ -106,6 +106,53 @@ def stress_from_anim(anim_path):
     return stress_from_vtk(anim_to_vtk(anim_path))
 
 
+def parse_vtk(vtk_text):
+    """Parse POINTS / CELLS / TENSORS 3DELEM_Stress from anim_to_vtk
+    text. Returns (points, cells, stress_values) with 0-based node
+    indices; handles 4-node (tet) and 8-node (brick) cells."""
+    lines = vtk_text.splitlines()
+    i = next(k for k, l in enumerate(lines) if l.startswith("POINTS"))
+    npts = int(lines[i].split()[1])
+    vals = []
+    k = i + 1
+    while len(vals) < 3 * npts:
+        vals += [float(x) for x in lines[k].split()]
+        k += 1
+    pts = [(vals[j], vals[j + 1], vals[j + 2])
+           for j in range(0, 3 * npts, 3)]
+    i = next(k for k, l in enumerate(lines) if l.startswith("CELLS"))
+    ncells = int(lines[i].split()[1])
+    cells = []
+    k = i + 1
+    while len(cells) < ncells:
+        t = lines[k].split()
+        nv = int(t[0])
+        if nv in (4, 8):
+            cells.append([int(x) for x in t[1:1 + nv]])
+        k += 1
+    i = next(k for k, l in enumerate(lines) if "3DELEM_Stress" in l)
+    sv = []
+    k = i + 1
+    while len(sv) < 9 * ncells:
+        sv += [float(x) for x in lines[k].split()]
+        k += 1
+    return pts, cells, sv
+
+
+def gauge_sigma_xx(anim_path, gauge):
+    """Gauge-section averaged sigma_xx: mean over cells whose centroid
+    x lies inside the (xlo, xhi) window. Returns (mean, n_cells)."""
+    pts, cells, sv = parse_vtk(anim_to_vtk(anim_path))
+    sel = []
+    for c, cell in enumerate(cells):
+        cx = sum(pts[n][0] for n in cell) / len(cell)
+        if gauge[0] < cx < gauge[1]:
+            sel.append(sv[9 * c])
+    if not sel:
+        raise RuntimeError(f"gauge window {gauge} matched no cells")
+    return sum(sel) / len(sel), len(sel)
+
+
 def last_anim(directory, root):
     files = sorted(glob.glob(os.path.join(directory, root + "A[0-9][0-9][0-9]")))
     return files[-1] if files else None
@@ -258,12 +305,30 @@ def cmd_boundary(args):
     return 0 if ok else 1
 
 
+def cmd_gauge(args):
+    """Gauge-section averaged sigma_xx of one animation frame.
+
+    usage: gauge <anim> <xlo> <xhi>
+    Prints 'gauge_sigma_xx=<mean> (<n> cells)'; exit 1 on empty match.
+    """
+    if len(args) < 3:
+        print("usage: gauge <anim> <xlo> <xhi>"); return 1
+    try:
+        s, n = gauge_sigma_xx(args[0], (float(args[1]), float(args[2])))
+    except (RuntimeError, StopIteration) as e:
+        print(f"gauge FAILED: {e}")
+        return 1
+    print(f"gauge_sigma_xx={s:.4g} ({n} cells)")
+    return 0
+
+
 COMMANDS = {
     "metrics": cmd_metrics,
     "pair": cmd_pair,
     "runs": cmd_runs,
     "frames": cmd_frames,
     "boundary": cmd_boundary,
+    "gauge": cmd_gauge,
 }
 
 
