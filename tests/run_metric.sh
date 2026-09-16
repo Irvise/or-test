@@ -2,9 +2,17 @@
 # Run one test case and emit a metrics line for the golden baseline.
 #
 # Usage: ./run_metric.sh <case>
-# Run from tests/ (or any dir); cases live in sub-directories named
-# after the case (e.g. single-element/kin). Conventions in AGENTS.md.
-# Emits: "<case> cycles=<N> energy=<E> stress=<9 comma-separated floats>"
+# Run from tests/ (or any dir). Conventions in AGENTS.md.
+#
+# Standard cases are declared in the CASES table below (one line per
+# case: name|dir|behaviour|starter|engine|timeout — dir relative to
+# tests/, behaviour relative to behaviours/, timeout for run_test.sh).
+# Everything runs in a fresh metric_wk/ under the case directory.
+# Special cases (their own multi-run / abort-expecting logic) stay in
+# the case statement at the bottom.
+#
+# Emits: "<case> cycles=<N> energy=<E> stress=<9 comma-separated
+# floats>" (special branches: "abort-ok", mdiff pairs, dispatch check).
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 R="$HERE/../run_test.sh"
@@ -24,44 +32,54 @@ metrics() {
   fi
 }
 
-case "$CASE" in
-  kin)          D="$BASE/single-element/kin";         B=$BEH/ElasticTest.mfront;            S=small_plast_0000.rad; E=small_plast_0001.rad ;;
-  law44-shear)  D="$BASE/single-element/law44-shear"; B=$BEH/CowperSymondsPlasticity.mfront; S=mfront_0000.rad;      E=mfront_0001.rad ;;
-  law2-jc)      D="$BASE/single-element/law2-jc";     B=$BEH/JCRK.mfront;                    S=mfront_0000.rad; E=mfront_0001.rad ;;
-  maxwell)      D="$BASE/single-element/maxwell";     B=$BEH/GeneralizedMaxwell.mfront;      S=mfront_0000.rad; E=mfront_0001.rad ;;
-  temperature)  D="$BASE/single-element/temperature"; B=$BEH/TemperatureCheck.mfront;        S=temperature_0000.rad; E=temperature_0001.rad ;;
-  nan-probe)    D="$BASE/single-element/nan-probe";   B=$BEH/NaNProbe.mfront;                S=NaNProbe_0000.rad; E=NaNProbe_0001.rad ;;
-  crystal)      D="$BASE/single-element/crystal";     B=$BEH/MericCailletaudSingleCrystal.mfront; S=crystal_0000.rad; E=crystal_0001.rad ;;
-  crystal-bcc)  D="$BASE/single-element/crystal-schmid"; B=$BEH/MericCailletaudBCCSingleCrystal.mfront; S=bcc_001_0000.rad; E=bcc_001_0001.rad ;;
-  crystal-schmid-fcc) D="$BASE/single-element/crystal-schmid"; B=$BEH/MericCailletaudSingleCrystal.mfront; S=fcc_001_0000.rad; E=fcc_001_0001.rad ;;
-  ortho-law)    D="$BASE/single-element/ortho-law";   B=$BEH/OrthotropicLinearHardeningOpenRadioss.mfront; S=ortho_0000.rad; E=ortho_0001.rad ;;
-  multi-material) D="$BASE/single-element/multi-material"; B="" ; S=""; E="";;
-  dispatch)       D="$BASE/single-element/multi-material/dispatch"; B="" ; S=""; E="";;
-  extreme-*)    D="$BASE/single-element/extreme";     B="" ; S=""; E="";;
-  dogbone-fcc)   D="$BASE/crystal/dogbone-fcc";  B=$BEH/MericCailletaudSingleCrystal.mfront; S=dogbone_ax001_0000.rad; E=dogbone_ax001_0001.rad ;;
-  dogbone-fcc111) D="$BASE/crystal/dogbone-fcc"; B=$BEH/MericCailletaudSingleCrystal.mfront; S=dogbone_ax111_0000.rad; E=dogbone_ax111_0001.rad ;;
-  hexbar-001)    D="$BASE/crystal/dogbone-hexa"; B=$BEH/MericCailletaudSingleCrystal.mfront; S=hexbar_ax001_0000.rad; E=hexbar_ax001_0001.rad ;;
-  hexbar-111)    D="$BASE/crystal/dogbone-hexa"; B=$BEH/MericCailletaudSingleCrystal.mfront; S=hexbar_ax111_0000.rad; E=hexbar_ax111_0001.rad ;;
-  polycrystal)   D="$BASE/crystal/polycrystal";  B="" ; S=""; E="";;
-  # T is the run_metric timeout for the generic branch; the 10k-element
-  # dogbone crystal runs (build + 1000 explicit cycles) exceed the 280s
-  # default (symptom: SIGTERM at ~cycle 850, "User or system abort")
-  dogbone-fcc*)  T=1200 ;;
-  hexbar-*)      T=1200 ;;
-  *) echo "unknown case: $CASE"; exit 1 ;;
-esac
+# ---- standard cases -----------------------------------------------------
+# name|dir|behaviour|starter|engine|timeout
+# Timeouts >280s: the geometry cases (build + 1000 explicit cycles on
+# 6k-10k elements) exceed the 280s default (symptom: SIGTERM at
+# ~cycle 850, "User or system abort").
+CASES='
+kin|single-element/kin|ElasticTest.mfront|small_plast_0000.rad|small_plast_0001.rad|280
+law44-shear|single-element/law44-shear|CowperSymondsPlasticity.mfront|mfront_0000.rad|mfront_0001.rad|280
+law2-jc|single-element/law2-jc|JCRK.mfront|mfront_0000.rad|mfront_0001.rad|280
+maxwell|single-element/maxwell|GeneralizedMaxwell.mfront|mfront_0000.rad|mfront_0001.rad|280
+temperature|single-element/temperature|TemperatureCheck.mfront|temperature_0000.rad|temperature_0001.rad|280
+crystal|single-element/crystal|MericCailletaudSingleCrystal.mfront|crystal_0000.rad|crystal_0001.rad|280
+crystal-bcc|single-element/crystal-schmid|MericCailletaudBCCSingleCrystal.mfront|bcc_001_0000.rad|bcc_001_0001.rad|280
+crystal-schmid-fcc|single-element/crystal-schmid|MericCailletaudSingleCrystal.mfront|fcc_001_0000.rad|fcc_001_0001.rad|280
+ortho-law|single-element/ortho-law|OrthotropicLinearHardeningOpenRadioss.mfront|ortho_0000.rad|ortho_0001.rad|280
+dogbone-fcc|crystal/dogbone-fcc|MericCailletaudSingleCrystal.mfront|dogbone_ax001_0000.rad|dogbone_ax001_0001.rad|1200
+dogbone-fcc111|crystal/dogbone-fcc|MericCailletaudSingleCrystal.mfront|dogbone_ax111_0000.rad|dogbone_ax111_0001.rad|1200
+hexbar-001|crystal/dogbone-hexa|MericCailletaudSingleCrystal.mfront|hexbar_ax001_0000.rad|hexbar_ax001_0001.rad|1200
+hexbar-111|crystal/dogbone-hexa|MericCailletaudSingleCrystal.mfront|hexbar_ax111_0000.rad|hexbar_ax111_0001.rad|1200
+'
 
-cd "$D" || exit 1
-rm -rf metric_wk && mkdir metric_wk && cd metric_wk
-# keep the original deck names: the engine /RUN root must match the starter root
-if [ -n "$S" ]; then
-  cp ../"$S" .
-  cp ../"$E" .
+ROW=$(echo "$CASES" | grep -E "^$CASE\|" || true)
+
+if [ -n "$ROW" ]; then
+  IFS='|' read -r _ DREL B S E T <<< "$ROW"
+  D="$BASE/$DREL"
+  cd "$D" || exit 1
+  rm -rf metric_wk && mkdir metric_wk && cd metric_wk
+  # keep the original deck names: the engine /RUN root must match the
+  # starter root
+  cp "../$S" "../$E" .
   ROOT="${S%_0000.rad}"
+  timeout "$T" $R "$BEH/$B" "$S" "$E" . > run.log 2>&1
+  if [ $? -ne 0 ]; then
+    echo "$CASE FAILED"; tail -3 run.log; exit 1
+  fi
+  echo "$CASE $(metrics)"
+  exit 0
 fi
 
+# ---- special cases -------------------------------------------------------
 case "$CASE" in
   nan-probe)
+    D="$BASE/single-element/nan-probe"; B=$BEH/NaNProbe.mfront
+    S=NaNProbe_0000.rad; E=NaNProbe_0001.rad
+    cd "$D" || exit 1
+    rm -rf metric_wk && mkdir metric_wk && cd metric_wk
+    cp "../$S" "../$E" .
     # pinned to 1 thread: the engine's error-exit path segfaults under
     # OpenMP threads and the unflushed engine.log then hides the NaN
     # diagnostic this gate greps for (the detection itself is
@@ -78,9 +96,12 @@ case "$CASE" in
     echo "$CASE FAILED (no NaN diagnostic)"; tail -3 run.log; exit 1
     ;;
   extreme-*)
+    D="$BASE/single-element/extreme"
     P=${CASE#extreme-}
     B=$BEH/JCRK.mfront
     case $P in s*) B=$BEH/CowperSymondsPlasticity.mfront;; esac
+    cd "$D" || exit 1
+    rm -rf metric_wk && mkdir metric_wk && cd metric_wk
     for side in mfront native; do
       rm -rf s_$side && mkdir s_$side && cd s_$side
       cp ../../${side}_${P}_0000.rad ${side}_0000.rad
@@ -89,18 +110,21 @@ case "$CASE" in
       [ $? -ne 0 ] && { echo "$CASE $side FAILED"; tail -3 run.log; exit 1; }
       cd ..
     done
+    # thread-agnostic: the trailing element id in the cycle table varies
+    # with thread scheduling (the energies do not)
     E1=$(grep -aE "^ +[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +NODE +[0-9]+ " s_mfront/mfront_0001.out | tail -1 | awk '{print $7}')
     E2=$(grep -aE "^ +[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +NODE +[0-9]+ " s_native/native_0001.out | tail -1 | awk '{print $7}')
     C1=$(grep -a 'TOTAL NUMBER OF CYCLES' s_mfront/mfront_0001.out | grep -oE '[0-9]+' | tail -1)
     C2=$(grep -a 'TOTAL NUMBER OF CYCLES' s_native/native_0001.out | grep -oE '[0-9]+' | tail -1)
     if [ "$C1" != "$C2" ]; then echo "$CASE FAILED (cycles $C1 vs $C2)"; exit 1; fi
-    echo "$CASE cycles=$C1 energy=$E1 mdiff=$(python3 -c "print(f'{abs($E1-$E2)/max(abs($E2),1e-30)*100:.2e}')")"
+    echo "$CASE cycles=$C1 energy=$E1 mdiff=$(/usr/bin/python3 -c "print(f'{abs($E1-$E2)/max(abs($E2),1e-30)*100:.2e}')")"
     ;;
   multi-material)
     # two numbered behaviours (USER7 + USER12) prebuilt into lib/;
     # rebuild if missing, then run starter+engine directly (the deck
     # references two /MAT/USER cards, no single behaviour rebuild
     # applies)
+    D="$BASE/single-element/multi-material"
     if [ ! -f "$D/libraduser_linux64.so" ]; then
       (cd "$D/lib" && ./build.sh) > /dev/null 2>&1 \
         || { echo "$CASE FAILED (library build)"; exit 1; }
@@ -137,6 +161,7 @@ case "$CASE" in
     # broken, both runs resolve the same generated routine and the
     # final stresses coincide. Uses the library built by the
     # multi-material case (lib/build.sh).
+    D="$BASE/single-element/multi-material/dispatch"
     if [ ! -f "$D/../libraduser_linux64.so" ]; then
       (cd "$D/.." && lib/build.sh) > /dev/null 2>&1 \
         || { echo "$CASE FAILED (library build)"; exit 1; }
@@ -184,6 +209,7 @@ case "$CASE" in
     # two crystal laws (USER01 + USER02) in one library; build + run via
     # the dedicated runner (the metric timeout is much larger: the
     # two-law mfront build alone takes minutes)
+    D="$BASE/crystal/polycrystal"
     cd "$D" || exit 1
     T=2400 MAXTIME=2400 ./run.sh > run_metric.log 2>&1
     if [ $? -ne 0 ]; then
@@ -193,11 +219,7 @@ case "$CASE" in
     echo "$CASE $($TOOL metrics wk/polycrystal_0001.out ${lasta:+$lasta})"
     ;;
   *)
-    T=${T:-280}
-    timeout $T $R "$B" "$S" "$E" . > run.log 2>&1
-    if [ $? -ne 0 ]; then
-      echo "$CASE FAILED"; tail -3 run.log; exit 1
-    fi
-    echo "$CASE $(metrics mfront)"
+    echo "unknown case: $CASE (not in the run_metric.sh CASES table or special branches)"
+    exit 1
     ;;
 esac
