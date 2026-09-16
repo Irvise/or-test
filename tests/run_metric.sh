@@ -40,11 +40,14 @@ case "$CASE" in
   extreme-*)    D="$BASE/single-element/extreme";     B="" ; S=""; E="";;
   dogbone-fcc)   D="$BASE/crystal/dogbone-fcc";  B=$BEH/MericCailletaudSingleCrystal.mfront; S=dogbone_ax001_0000.rad; E=dogbone_ax001_0001.rad ;;
   dogbone-fcc111) D="$BASE/crystal/dogbone-fcc"; B=$BEH/MericCailletaudSingleCrystal.mfront; S=dogbone_ax111_0000.rad; E=dogbone_ax111_0001.rad ;;
+  hexbar-001)    D="$BASE/crystal/dogbone-hexa"; B=$BEH/MericCailletaudSingleCrystal.mfront; S=hexbar_ax001_0000.rad; E=hexbar_ax001_0001.rad ;;
+  hexbar-111)    D="$BASE/crystal/dogbone-hexa"; B=$BEH/MericCailletaudSingleCrystal.mfront; S=hexbar_ax111_0000.rad; E=hexbar_ax111_0001.rad ;;
   polycrystal)   D="$BASE/crystal/polycrystal";  B="" ; S=""; E="";;
   # T is the run_metric timeout for the generic branch; the 10k-element
   # dogbone crystal runs (build + 1000 explicit cycles) exceed the 280s
   # default (symptom: SIGTERM at ~cycle 850, "User or system abort")
   dogbone-fcc*)  T=1200 ;;
+  hexbar-*)      T=1200 ;;
   *) echo "unknown case: $CASE"; exit 1 ;;
 esac
 

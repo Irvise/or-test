@@ -79,6 +79,11 @@ if [ "${FULL:-0}" = "1" ]; then
   record dogbone-fcc $?
   [ $? -ne 0 ] && echo "$out" | tail -3
 
+  # structured-hexa crystal bar (pure-Python mesh, no Gmsh)
+  out=$(cd "$HERE/crystal/dogbone-hexa" && timeout 1800 ./run.sh 2>&1)
+  record dogbone-hexa $?
+  [ $? -ne 0 ] && echo "$out" | tail -3
+
   out=$(cd "$HERE/crystal/polycrystal" && timeout 2400 ./run.sh 2>&1)
   record polycrystal $?
   [ $? -ne 0 ] && echo "$out" | tail -3

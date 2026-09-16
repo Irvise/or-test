@@ -29,7 +29,7 @@ if [ "${1:-}" = "--update" ]; then
     timeout 280 "$HERE/run_metric.sh" "$c" | tee -a "$BASE"
   done
   # slow geometry cases (crystal laws on meshes): dedicated timeouts
-  for c in dogbone-fcc dogbone-fcc111 polycrystal; do
+  for c in dogbone-fcc dogbone-fcc111 polycrystal hexbar-001 hexbar-111; do
     timeout 2400 "$HERE/run_metric.sh" "$c" | tee -a "$BASE"
   done
   echo "baseline updated"
