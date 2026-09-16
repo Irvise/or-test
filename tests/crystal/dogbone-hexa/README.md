@@ -18,7 +18,23 @@ Variants:
   crystal [111] points along global X (frame: Y' = crystal [010],
   Z' = crystal [001]; X' = Y' x Z' = [100]).
 
-## Physics gate
+## Physics gate (whole crystal family, 2026-09)
+
+`run.sh` runs the pair for all three laws (per-law deck roots:
+`${law}_${orient}_*.rad` — the anim files are named after the deck
+root, so the pairs must not share roots):
+
+- **FCC**: Schmid ratio 1.529 (ideal 1.5).
+- **Huang** (same {111}<110> geometry, different flow rule):
+  352.8 / 566.3 MPa -> **1.605** — within the +-15% band.
+- **HCP** (basal+prismatic+pyramidal demonstrator, 3 families with
+  different CRSS): 229.4 / 224.7 MPa -> **0.980** — the [001] (c-axis,
+  pyramidal c+a only) and [111] (all three families) responses are
+  nearly EQUAL in this demonstrator: the family CRSS balance makes the
+  two orientations equally hard. Gated on the measured band
+  [0.90, 1.60]; no single ideal ratio exists for a multi-family law.
+
+## Physics gate (FCC, original)
 
 Schmid ratio sigma_gauge(ax111)/sigma_gauge(ax001) ~ 1.5
 (FCC {111}<110>: m(001)=0.408, m(111)=0.272), accepted within +-15%.
