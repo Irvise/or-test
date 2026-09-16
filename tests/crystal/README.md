@@ -76,6 +76,15 @@ the TYPE6/SKEW orientation path end-to-end (the engine rotates F into the
 material frame via MREPLOC/MROTENSNS before the user law and rotates the
 returned stress back — verified in `usermat_solid.F`, MTN=99 branch).
 
+### `crystal/dogbone-hexa/` — structured-hexa bar, Schmid ratio
+
+The hexa counterpart of the dogbone: a pure-Python structured hexa8 mesh
+(6x6x30 = 1080 bricks, 1.33 mm; straight 8x8x40 bar — no Gmsh needed,
+the fillet is dropped). Same two orientations, same law. **Schmid ratio
+1.529 vs ideal 1.5** — mesh-converged (a 4x4x20 grid gives 1.245).
+Deck gotchas new here: `/BRICK/<part_id>` semantics, hexa connectivity
+and the loading/gauge axis alignment, %.8E skew fields. See its README.
+
 ### `crystal/polycrystal/` — Python-geometry RVE (the showpiece)
 
 `gen_decks.py` builds a 10 mm cube on a 10^3 structured HEXA8 grid
