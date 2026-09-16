@@ -76,38 +76,44 @@ record crystal-relax $?
 # geometry-modelled cases (Gmsh mesh / Python RVE); slower
 if [ "${FULL:-0}" = "1" ]; then
   out=$(cd "$HERE/crystal/dogbone-fcc" && timeout 2400 ./run.sh 2>&1)
-  record dogbone-fcc $?
-  [ $? -ne 0 ] && echo "$out" | tail -3
+  rc=$?
+  record dogbone-fcc $rc
+  [ $rc -ne 0 ] && echo "$out" | tail -3
 
   # structured-hexa crystal bar (pure-Python mesh, no Gmsh)
   out=$(cd "$HERE/crystal/dogbone-hexa" && timeout 1800 ./run.sh 2>&1)
-  record dogbone-hexa $?
-  [ $? -ne 0 ] && echo "$out" | tail -3
+  rc=$?
+  record dogbone-hexa $rc
+  [ $rc -ne 0 ] && echo "$out" | tail -3
 
   out=$(cd "$HERE/crystal/polycrystal" && timeout 2400 ./run.sh 2>&1)
-  record polycrystal $?
-  [ $? -ne 0 ] && echo "$out" | tail -3
+  rc=$?
+  record polycrystal $rc
+  [ $rc -ne 0 ] && echo "$out" | tail -3
 
   # law-side crystal-rotation check (MTest, generic interface)
   out=$(cd "$HERE/crystal/mtest-orient" && timeout 1200 \
-        ./run_check.py 2>&1)
-  record mtest-orient $?
-  [ $? -ne 0 ] && echo "$out" | tail -3
+        /usr/bin/python3 run_check.py 2>&1)
+  rc=$?
+  record mtest-orient $rc
+  [ $rc -ne 0 ] && echo "$out" | tail -3
 
   # flow-stress study (MTest confined; open point resolution)
   out=$(cd "$HERE/crystal/flow-study" && timeout 1200 \
         /usr/bin/python3 flow_study.py 2>&1)
-  record flow-study $?
-  [ $? -ne 0 ] && echo "$out" | tail -3
+  rc=$?
+  record flow-study $rc
+  [ $rc -ne 0 ] && echo "$out" | tail -3
 fi
 
 # --- dogbone (optional) ---------------------------------------------------
 if [ "${FULL:-0}" = "1" ]; then
   out=$(cd "$HERE/dogbone/tet4" && timeout 900 \
-        ../../run_test.sh ../../../behaviours/CowperSymondsPlasticity.mfront \
+        ../../../run_test.sh ../../../behaviours/CowperSymondsPlasticity.mfront \
         mfront_0000.rad mfront_0001.rad . 2>&1)
-  record dogbone-tet4 $?
-  [ $? -ne 0 ] && echo "$out" | tail -3
+  rc=$?
+  record dogbone-tet4 $rc
+  [ $rc -ne 0 ] && echo "$out" | tail -3
 fi
 
 # --- summary --------------------------------------------------------------
