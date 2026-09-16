@@ -11,6 +11,9 @@
 # plus wall clock. The user-library build time is reported separately
 # (one-off cost per simulation).
 declare -A RES
+# thread count under test (the README table records 1-thread numbers;
+# run OMP_NUM_THREADS=8 ./bench.sh for the scaling row)
+export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 export BENCH_DIR="$HERE"
 TOOL=/home/fernando/Build/or_test/tests/tools/mfrontrun.py

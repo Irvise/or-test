@@ -12,6 +12,17 @@ dt) so the engine-time ratio is the per-call cost of the law.
 | dogbone | ~12k tet4, 1001 cyc | CSRK (explicit rk54) vs /MAT/LAW44 | 2.60s | 8.84s | **3.4x** |
 | dogbone | ~12k tet4, 1001 cyc | CSNative (closed-form, Default DSL) vs /MAT/LAW44 | 2.60s | 3.63s | **1.4x** |
 
+### Thread scaling (2026-09, 16-core host)
+
+| case | 1 thread | 8 threads | speedup |
+|---|---|---|---|
+| cube10 mfront (ENGINE runtime) | 2.20s | 0.55s | 4.0x |
+| dogbone mfront (implicit) | 16.60s | 2.53s | 6.6x |
+| dogbone csrk (explicit rk2) | 8.19s | 1.42s | 5.8x |
+
+Run with `OMP_NUM_THREADS=8 ./bench.sh`. The suite default is 8
+threads (verified bit-exact against the pinned baselines).
+
 Single thread (OMP_NUM_THREADS=1). Profile evidence (perf, dogbone
 mfront run): 52.9% of engine time is the implicit law's 7x7 Newton
 solver, wrappers/gb layer only ~7.7% — the cost is the integration
