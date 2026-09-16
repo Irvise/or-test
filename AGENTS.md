@@ -231,14 +231,29 @@ slots and re-express the accumulated strain / previous F / persistent
 deformation-gradient isvs with Q = R_new^T R_old before each law call)
 or 'legacy' (default). EMPIRICAL: USERBUF%R11..R33 = the material frame
 in global coordinates under /PROP/TYPE6 and ALL ZEROS without it — so
-the transform is a safe no-op for PROP-less cases. FIRST VALIDATION
-FAILED: with 'objective' the ortho/ LAW12 shear gate got WORSE (both
-Q = R^T R and its inverse tested); the engine's DEPS measure under the
-ISORTH formulation lifecycle is not the clean rotating-frame measure —
-the investigation is open (see ismstr4-investigation/). 'legacy'
-restores all validated behaviour bit-exact (ortho-law, crystal,
-crystal-bcc baselines exact; dogbone Schmid 1.540). Isotropic laws are
-unaffected.
+the transform is a safe no-op for PROP-less cases. CLOSED (2026-09,
+ortho/frame-study/): the shear gate is NOT closeable at the interface
+level. Established with an instrumented law dump (977 calls): the
+MREPLOC frame rotates with the element (0->14 deg over gamma=0.6);
+DEPS tracks the current-local projection of the global rate to 4.3%
+(normals deviate ~2x — formulation-lifecycle artifacts); the engine's
+own accumulated ES equals the legacy raw sum (same inconsistency); and
+NO accumulation recipe (legacy / QEQ^T / Q^T E Q) reproduces the
+native LAW12 response — its internal measure is not exposed to user
+laws. 'objective' stays OPT-IN-EXPERIMENTAL; 'legacy' remains the
+default (all baselines bit-exact; dogbone Schmid 1.540, hexbar 1.529).
+Guidance unchanged: put the orthotropy inside the law (Hill tensor)
+or keep the element frame fixed.
+
+SIGO caveat (documented, no interface change): USERBUF%SIGO (the
+old-stress channel = SIGL) is NOT the law's previous returned stress
+re-expressed in the current frame — the dumped SIGO diagonals were
+shifted by ~-sxz relative to it. Total-strain laws ignore SIGO, but
+INCREMENTAL laws (RungeKutta/Implicit families, e.g. CSRK) integrate
+from it: under a rotating /PROP/TYPE6 frame those laws carry an
+engine-side old-stress measure that the interface cannot correct.
+Do not use incremental-formulation behaviours with /PROP/TYPE6 under
+finite rotation.
 
 ## Data channels: what the engine exposes to user laws (A.3, confirmed)
 
@@ -462,11 +477,10 @@ on its numbers.
   per-grain TYPE6 skews, FCC USER01 + BCC USER02 in ONE library):
   orientation spread 1.37 in grain flow stresses, FCC/BCC families within
   15%, mean flow 337 MPa (naive Taylor 204 — excludes rate factor,
-  interaction hardening and free-surface kinematics; open point: the
-  single-element [001] flow stress 576 MPa at 5%/50/s is ~4x a
-  steady-state viscoplastic estimate — the MTest replay proves the
-  interface integrates the law exactly, so this is law-side behaviour
-  under small explicit steps, out of interface scope).
+  interaction hardening and free-surface kinematics; the former
+  flow-stress open point is RESOLVED, see crystal/flow-study/:
+  the naive steady-state estimate omitted hardening —
+  hardening-inclusive 378-560 MPa brackets the engine's 576).
 - Deck-writing gotchas added: /NODE and /FUNCT fields are 20-char; FUNCT
   data must be terminated by the next keyword card (a blank line reads as
   a (0,0) point); /GRNOD lists are packed 10/line; /PROP/TYPE6 Isolid
