@@ -35,7 +35,7 @@
 # 35 column: seventh component of internal variable 'ElasticPartOfTheDeformationGradient' (ElasticPartOfTheDeformationGradientZX)
 # 36 column: eight component of internal variable 'ElasticPartOfTheDeformationGradient' (ElasticPartOfTheDeformationGradientYZ)
 # 37 column: ninth component of internal variable 'ElasticPartOfTheDeformationGradient' (ElasticPartOfTheDeformationGradientZY)
-# 38 column: gc
+# 38 column: EquivalentViscoplasticStrain
 # 39 column: y[0]
 # 40 column: y[1]
 # 41 column: y[2]

@@ -51,3 +51,5 @@ tests/crystal/objective-study/run_*.log
 tests/crystal/objective-study/leg/
 tests/single-element/bulkv-study/run.log
 tests/single-element/bulkv-study/engine2.log
+tests/bench/wk_cube_*/
+tests/tools/__pycache__/
