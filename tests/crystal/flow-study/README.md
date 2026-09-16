@@ -61,6 +61,14 @@ gives ~100-250 MPa. Is the interface integrating the law wrongly?
 
 ## Artifacts
 
+- NOTE (2026-09-16): the committed flow_study.py had never been
+  executed as-is (a post-run edit broke it: uniaxial-stress driving
+  left the unsymmetric DOF unconstrained and null-pivoted, plus a
+  NAME/name typo). Restored the confined uniaxial-strain setup that
+  produced the original results; the step sweep reproduces the
+  committed values exactly. The parameter decomposition is now
+  effective (the originally committed noQ/noQnoC overrides had
+  silently not applied): noQ -7.3 MPa, noQnoC -52.3 MPa at 600 steps.
 - flow_study.py: the batched study (builds the laws, runs the sweep and
   the decomposition, writes flow_study.json)
 - flow_study.json: current results

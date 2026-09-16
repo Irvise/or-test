@@ -93,12 +93,18 @@ if [ "${FULL:-0}" = "1" ]; then
         ./run_check.py 2>&1)
   record mtest-orient $?
   [ $? -ne 0 ] && echo "$out" | tail -3
+
+  # flow-stress study (MTest confined; open point resolution)
+  out=$(cd "$HERE/crystal/flow-study" && timeout 1200 \
+        /usr/bin/python3 flow_study.py 2>&1)
+  record flow-study $?
+  [ $? -ne 0 ] && echo "$out" | tail -3
 fi
 
 # --- dogbone (optional) ---------------------------------------------------
 if [ "${FULL:-0}" = "1" ]; then
   out=$(cd "$HERE/dogbone/tet4" && timeout 900 \
-        ../../run_test.sh ../../behaviours/CowperSymondsPlasticity.mfront \
+        ../../run_test.sh ../../../behaviours/CowperSymondsPlasticity.mfront \
         mfront_0000.rad mfront_0001.rad . 2>&1)
   record dogbone-tet4 $?
   [ $? -ne 0 ] && echo "$out" | tail -3

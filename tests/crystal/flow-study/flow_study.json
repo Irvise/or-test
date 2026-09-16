@@ -2,10 +2,11 @@
  "full_1": 8654.7293564,
  "full_10": 8661.89783867,
  "full_100": 8662.3967309,
- "full_1000": 8662.43902685,
+ "full_600": 8662.43595311,
  "full_10000": 8662.44316187,
- "variant_noQ": 8662.43595311,
- "variant_noQnoC": 8662.43595311,
- "steady_state_estimate": 243.66202949204032,
+ "variant_noQ": 8655.12315607,
+ "variant_noQnoC": 8610.08701759,
+ "steady_state_8sys": 243.66202949204032,
+ "steady_state_1sys": 262.2593814905034,
  "radioss_reference": 576.26
 }

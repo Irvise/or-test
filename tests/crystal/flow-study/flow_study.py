@@ -72,9 +72,10 @@ def build(beh_file, wk):
 
 
 def run_case(lib, name, nsteps, label):
-    """Uniaxial STRESS: FZZ prescribed, all lateral stress components
-    zero, shear components FREE (imposing them too would
-    over-determine the Newton)."""
+    """Confined uniaxial strain: FXX=FYY=1, FZZ ramped to 1+TARGET, all
+    shear components zero (the same fully-determined kinematics as
+    ../mtest-orient; a stress-driven mixed formulation leaves the
+    unsymmetric DOF unconstrained and null-pivots)."""
     import mtest
     m = mtest.MTest()
     m.setModellingHypothesis("Tridimensional")
@@ -83,9 +84,11 @@ def run_case(lib, name, nsteps, label):
     m.setInternalStateVariableInitialValue(
         "ElasticPartOfTheDeformationGradient",
         [1., 1., 1., 0., 0., 0., 0., 0., 0.])
+    m.setImposedDeformationGradient("FXX", 1.)
+    m.setImposedDeformationGradient("FYY", 1.)
     m.setImposedDeformationGradient("FZZ", {0.: 1., T_END: 1. + TARGET})
-    for c in ("SXX", "SYY", "SXY", "SXZ", "SYZ"):
-        m.setImposedStress(c, 0.)
+    for c in ("FXY", "FYX", "FXZ", "FZX", "FYZ", "FZY"):
+        m.setImposedDeformationGradient(c, 0.)
     times = [i * T_END / nsteps for i in range(nsteps + 1)]
     m.setTimes(times)
     m.setStiffnessMatrixType(
@@ -113,16 +116,16 @@ def main():
                 os.path.join(HERE, "flow_wk_full"))
     name = "MericCailletaudFiniteStrainSingleCrystalViscoPlasticity"
 
-    print("== A. step-count sweep (uniaxial stress, 5%/1ms) ==")
+    print("== A. step-count sweep (confined uniaxial strain, 5%/1ms) ==")
     for nsteps in (1, 10, 100, 600, 10000):
-        s = run_case(lib, NAME, nsteps, f"full_{nsteps}")
+        s = run_case(lib, name, nsteps, f"full_{nsteps}")
         results[f"full_{nsteps}"] = s
         if s is not None:
             print(f"  {nsteps:6d} steps: SZZ={s:10.2f} MPa "
                   f"(dt={T_END / nsteps * 1e6:7.3f} us)")
 
     print("== B. parameter decomposition at 600 steps ==")
-    for tag, params in (("q0", {"Q": 0.0}), ("q0c0", {"Q": 0.0, "C": 0.0})):
+    for tag, params in (("noQ", {"Q": 0.0}), ("noQnoC", {"Q": 0.0, "C": 0.0})):
         beh, bname = make_variant(tag, params)
         libv = build(beh, os.path.join(HERE, f"flow_wk_{tag}"))
         s = run_case(libv, bname, 600, f"var_{tag}")
