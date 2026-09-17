@@ -57,3 +57,6 @@ tests/crystal/dogbone-hexa/fcc_ax*.rad
 tests/crystal/dogbone-hexa/huang_ax*.rad
 tests/crystal/dogbone-hexa/hcp_ax*.rad
 tests/dogbone/tet4/wk_bench_*/
+tests/mtest/src_olaw/
+tests/mtest/mtest_olaw_*.log
+tests/mtest/ortho_law_uni*.res

@@ -1,0 +1,5 @@
+@ModellingHypothesis 'Tridimensional';
+@Behaviour<generic> 'src_olaw/src/libBehaviour.so' 'OrthotropicLinearHardeningPlasticity';
+@ExternalStateVariable 'Temperature' 293.15;
+@ImposedStrain<function> 'EXX' '0.05*t/1e-3';
+@Times {0., 1e-3 in 100};
