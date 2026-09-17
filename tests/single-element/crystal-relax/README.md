@@ -53,3 +53,14 @@ Two independent blockers (both documented in the B.5 investigation):
 The relaxation physics is therefore validated on the Radioss side only;
 the law-side relaxation follows analytically from the n-exponent flow
 rule and is exercised by the rate sweep in `../single-element/rates/`.
+
+## Independent MTest cross-check (Gap 3, 2026-09)
+
+The self-referential gates above are backed by an independent one: the
+n10 run's exact per-call history is captured (MFRONT_OR_DEBUG) and
+replayed through the generic interface (`../mtest-replay/` machinery,
+run inline by run.sh). **max rel stress diff 1.05e-11** over the whole
+ramp+hold — the engine's relaxation trajectory is the law's exact
+integration at machine precision. The committed relax_timeline.json /
+relax_mtest.dat are the first reference pair; run.sh regenerates them
+every run.

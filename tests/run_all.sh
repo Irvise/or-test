@@ -68,7 +68,7 @@ record crystal-restart $?
 [ $? -ne 0 ] && echo "$out" | tail -3
 
 # viscoplastic relaxation (ramp+hold, n=10/30)
-out=$(cd "$HERE/single-element/crystal-relax" && timeout 1200 \
+out=$(cd "$HERE/single-element/crystal-relax" && timeout 2400 \
       ./run.sh 2>&1)
 record crystal-relax $?
 [ $? -ne 0 ] && echo "$out" | tail -3

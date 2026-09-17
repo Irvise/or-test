@@ -3,6 +3,7 @@
 # variants, gate the relaxation physics.
 R=/home/fernando/Build/or_test/run_test.sh
 HERE="$(cd "$(dirname "$0")" && pwd)"
+cd "$HERE" || exit 1
 FAIL=0
 /usr/bin/python3 "$HERE/gen_decks.py" > /dev/null
 ../../../run_test.sh ../../../behaviours/MericCailletaudSingleCrystal.mfront \
@@ -13,4 +14,34 @@ FAIL=0
 [ $? -ne 0 ] && { echo "crystal_relax_n30 FAILED"; tail -3 run_n30.log; FAIL=1; }
 /usr/bin/python3 "$HERE/check.py"
 [ $? -ne 0 ] && FAIL=1
+
+# independent MTest cross-check (Gap 3): capture the n10 run's exact
+# per-call history (MFRONT_OR_DEBUG) and replay it through the generic
+# interface - the engine's relaxation must match the law's exact
+# integration at machine precision (the self-referential gates above
+# become an independent one)
+CAP=$(cd "$HERE/../../mtest-replay" && pwd)
+rm -rf capwk && mkdir capwk && cd capwk || exit 1
+cp ../crystal_relax_n10_0000.rad ../crystal_relax_n10_0001.rad .
+timeout 900 bash "$CAP/capture.sh" \
+  "$HERE/../../../behaviours/MericCailletaudSingleCrystal.mfront" \
+  crystal_relax_n10_0000.rad crystal_relax_n10_0001.rad \
+  "$HERE/relax_timeline.json" > capture.log 2>&1
+[ $? -ne 0 ] && { echo "relax capture FAILED"; tail -3 capture.log; exit 1; }
+mkdir -p genlib && cd genlib
+timeout 400 mfront --obuild --interface=generic \
+  "$HERE/../../../behaviours/MericCailletaudSingleCrystal.mfront" \
+  > build.log 2>&1
+[ -f src/libBehaviour.so ] || { echo "generic build FAILED"; tail -3 build.log; exit 1; }
+cd ..
+GENERIC_LIB="$PWD/genlib/src/libBehaviour.so" \
+BEHAVIOUR_NAME=MericCailletaudFiniteStrainSingleCrystalViscoPlasticity \
+/usr/bin/python3 "$CAP/replay.py" "$HERE/relax_timeline.json" \
+  "$HERE/relax_mtest.dat" > replay.log 2>&1
+[ $? -ne 0 ] && { echo "relax replay FAILED"; tail -3 replay.log; exit 1; }
+OUT=$(/usr/bin/python3 "$CAP/compare.py" "$HERE/relax_timeline.json" \
+  "$HERE/relax_mtest.dat" 1e-8)
+echo "relax MTest cross-check: $OUT"
+echo "$OUT" | grep -q "PASS" || FAIL=1
+cd "$HERE"
 exit $FAIL
