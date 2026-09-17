@@ -11,7 +11,7 @@
 # decks (e.g. a fresh copy of a crystal-schmid case).
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
-R="$(dirname "$(dirname "$HERE")")/run_test.sh"
+R="$HERE/../../run_test.sh"
 MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
 SDK_LIBS="${RAD_USERLIB_SDK_PATH:-/home/fernando/Build/OpenRadioss/Tools/userlib_sdk/userlib_sdk}/linux64_gfortran"
 
