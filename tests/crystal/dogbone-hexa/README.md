@@ -27,12 +27,14 @@ root, so the pairs must not share roots):
 - **FCC**: Schmid ratio 1.529 (ideal 1.5).
 - **Huang** (same {111}<110> geometry, different flow rule):
   352.8 / 566.3 MPa -> **1.605** — within the +-15% band.
-- **HCP** (basal+prismatic+pyramidal demonstrator, 3 families with
-  different CRSS): 229.4 / 224.7 MPa -> **0.980** — the [001] (c-axis,
-  pyramidal c+a only) and [111] (all three families) responses are
-  nearly EQUAL in this demonstrator: the family CRSS balance makes the
-  two orientations equally hard. Gated on the measured band
-  [0.90, 1.60]; no single ideal ratio exists for a multi-family law.
+- **HCP** (basal+prismatic+pyramidal demonstrator, UNIFORM tau0):
+  229.4 / 224.7 MPa -> **0.980**, gated analytically: with uniform
+  CRSS the initial yield ratio is the Schmid ratio
+  m_max([001])/m_max([111]) = 0.5117/0.6512 = **0.786** ([001] loads
+  only the pyramidal <c+a> family; [111] all three; ideal c/a 1.633),
+  and the uniform interaction hardening pulls the flow ratio up
+  toward 1 with strain. Gate: [0.762, 1.02] — analytic lower bound,
+  near-1 upper bound.
 
 ## Physics gate (FCC, original)
 

@@ -26,7 +26,14 @@ import mfrontrun  # noqa: E402
 TOOL = os.path.join(TOOLDIR, "mfrontrun.py")
 GAUGE = (8.0, 32.0)
 RATIO_LO, RATIO_HI = 1.5 * 0.85, 1.5 * 1.15
-HCP_LO, HCP_HI = 0.90, 1.60  # measured band, see README
+# HCP analytic gate: with the demonstrator's UNIFORM tau0 across all
+# three families, the initial yield ratio is the Schmid ratio
+#   m_max([001]) / m_max([111]) = 0.5117 / 0.6512 = 0.786
+# ([001]: only pyramidal <c+a> is stressed; [111]: all three families,
+# ideal c/a = 1.633). The uniform interaction hardening pulls the
+# FLOW ratio up toward 1 with strain (more active systems harden the
+# [111] systems faster); the measured flow ratio (0.980) sits between.
+HCP_LO, HCP_HI = 0.786 * 0.97, 1.02
 
 
 def cycles_energy(out_path):
