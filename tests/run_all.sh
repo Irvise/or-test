@@ -70,8 +70,16 @@ record crystal-restart $?
 # viscoplastic relaxation (ramp+hold, n=10/30)
 out=$(cd "$HERE/single-element/crystal-relax" && timeout 2400 \
       ./run.sh 2>&1)
-record crystal-relax $?
-[ $? -ne 0 ] && echo "$out" | tail -3
+rc=$?
+record crystal-relax $rc
+[ $rc -ne 0 ] && echo "$out" | tail -3
+
+# native MFront damage mechanism: softening + element deletion
+out=$(cd "$HERE/single-element/damage" && timeout 1200 \
+      ./run.sh 2>&1)
+rc=$?
+record damage $rc
+[ $rc -ne 0 ] && echo "$out" | tail -3
 
 # geometry-modelled cases (Gmsh mesh / Python RVE); slower
 if [ "${FULL:-0}" = "1" ]; then
