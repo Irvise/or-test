@@ -29,7 +29,7 @@ timeout 300 mtest mtest_gate.mtest > mtest_gate.log 2>&1 \
 /usr/bin/python3 damage_check.py || FAIL=1
 
 # --- 2. engine gate -------------------------------------------------------
-timeout 900 $R "$HERE/../../behaviours/IsotropicDamageHookeOR.mfront" \
+timeout 900 $R "$HERE/../../../behaviours/IsotropicDamageHookeOR.mfront" \
   dmg_0000.rad dmg_0001.rad . > run_engine.log 2>&1
 [ $? -ne 0 ] && { echo "engine run FAILED"; tail -3 run_engine.log; FAIL=1; }
 /usr/bin/python3 engine_check.py || FAIL=1
