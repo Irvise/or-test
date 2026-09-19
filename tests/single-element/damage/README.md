@@ -17,7 +17,9 @@ potential) end to end: law -> interface -> engine element deletion.
   default native-style density-pressure replacement would override the
   damaged compressibility with an undamaged bulk modulus (measured:
   the lateral Poisson response drifted to nu_eff ~ 0.5 and the softening
-  deviated 60% at high damage before this keyword).
+  deviated 60% at high damage before this keyword). **Any damage law
+  needs this policy** - documented in the TFEL interface docs
+  (docs/web/OpenRadioss.md, the volumetric correction section).
 - The engine build and the MTest build are separate files (the
   `@Interface OpenRadioss` declaration + `--interface=generic` collide
   on the generated BehaviourData constructor — the CowperGeneric

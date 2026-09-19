@@ -60,3 +60,4 @@ tests/dogbone/tet4/wk_bench_*/
 tests/mtest/src_olaw/
 tests/mtest/mtest_olaw_*.log
 tests/mtest/ortho_law_uni*.res
+tests/single-element/damage36/s36.log
