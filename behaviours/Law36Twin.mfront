@@ -1,0 +1,113 @@
+@DSL Implicit;
+@Behaviour Law36Twin;
+@Author irvise;
+@Date 2026;
+@Interface OpenRadioss;
+@ModellingHypothesis Tridimensional;
+@Description {"MFront twin of Radioss /MAT/LAW36 (PLAS_TAB) in its rate-less damage configuration: von Mises plasticity with a closed-form hardening curve, the YIELD stress degraded linearly by the largest principal total strain between et1 and et2 (the native FAIL factor of sigeps36, stiffness intact - unlike a true damage model, no elastic degradation: load redistributes instead of localising, matching the native erosion extent), and erosion when the accumulated plastic strain exceeds ppmax. The Broken auxiliary variable carries the Broken glossary, so the interface failure wiring deletes the element - matching the native erosion. E 205000 MPa, nu 0.3; hardening A 180 B 450 n 0.5; et1 0.015 et2 0.04; ppmax 0.03."};
+
+@Algorithm NewtonRaphson;
+@Epsilon 1.e-12;
+@Theta 1.;
+
+@Brick StandardElasticity;
+
+@ElasticMaterialProperties {205000., 0.3};
+
+@Parameter stress A = 180.;
+@Parameter stress B = 450.;
+@Parameter real n = 0.5;
+@Parameter strain et1 = 0.015;
+@Parameter strain et2 = 0.04;
+@Parameter strain ppmax = 0.03;
+
+@StateVariable strain p;
+p.setGlossaryName("EquivalentPlasticStrain");
+
+@AuxiliaryStateVariable real brk;
+brk.setGlossaryName("Broken");
+
+@LocalVariable real Fel;
+@LocalVariable bool b;
+@LocalVariable real fail;
+
+@InitLocalVariables{
+  // elastic prediction (JohnsonCook_s pattern)
+  const auto sigel = computeElasticPrediction();
+  Fel = sigmaeq(sigel);
+  // LAW36's tension-failure factor from the largest principal total
+  // strain (the deviatoric cubic eigen-solve + DAV, exactly as in
+  // sigeps36.F)
+  const auto etot = eto + deto;
+  const auto dav = trace(etot) / 3.;
+  const auto sq2 = sqrt(2.);
+  const auto e1 = etot[0] - dav;
+  const auto e2 = etot[1] - dav;
+  const auto e3 = etot[2] - dav;
+  const auto e4 = etot[3] / sq2;
+  const auto e5 = etot[5] / sq2;
+  const auto e6 = etot[4] / sq2;
+  const auto cc = -0.5 * (e1 * e1 + e2 * e2 + e3 * e3)
+                  - e4 * e4 - e5 * e5 - e6 * e6;
+  const auto dd_c = -e1 * e2 * e3 + e1 * e5 * e5 + e2 * e6 * e6
+                    + e3 * e4 * e4 - 2. * e4 * e5 * e6;
+  real epst;
+  if ((cc != 0.) || (dd_c != 0.)) {
+    epst = 1.75 * sqrt(-cc / 3.);
+    for (unsigned short i = 0; i != 3; ++i) {
+      const auto ep2 = epst * epst;
+      const auto y = (ep2 + cc) * epst + dd_c;
+      const auto yp = 3. * ep2 + cc;
+      if (yp == 0.) break;
+      epst -= y / yp;
+    }
+    epst += dav;
+  } else {
+    epst = dav;
+  }
+  fail = (epst <= et1) ? real(1)
+       : ((epst >= et2) ? real(0)
+                        : (et2 - epst) / (et2 - et1));
+  // PLASTIC-LOADING ACTIVATION, frozen for the whole Newton (like the
+  // brick's b): the trial yield at t+dt from the elastic prediction and
+  // the start-of-step p - evaluated ONCE so the gate cannot flip
+  // between iterations (a flipping gate diverges the Newton; an
+  // always-assembled residual drives dp negative forever at elastic
+  // states - both measured)
+  b = Fel > fail * (A + B * pow(max(real(1.e-13), p), n));
+}
+
+@Integrator{
+  if (Fel <= 0) {
+    return true;
+  }
+  if (!b) {
+    // elastic step: the default residual (deel = deto) holds.
+    // Assembling the plastic residual at an elastic state is
+    // unsatisfiable (fp < 0 forever, the Newton drifts dp negative)
+    return true;
+  }
+  // flow direction
+  const auto seq = sigmaeq(sig);
+  const auto iseq = 1 / max(real(1.e-13 * 205000.), seq);
+  const auto n_ = eval(3 * deviator(sig) * (iseq / 2));
+  // degraded yield: FAIL * (A + B p^n)
+  const auto p_ = max(real(1.e-13), p + theta * dp);  // p^(n-1) floor
+  const auto ppow = B * pow(max(p_, real(1.e-13)), n - 1);
+  const auto rp = fail * (A + p_ * ppow);
+  const auto drp_ddp = theta * fail * n * ppow;
+  // implicit system (normalized by the Young modulus, JohnsonCook_s)
+  fp        = (seq - rp) / 205000.;
+  dfp_ddeel = 2 * (mu / 205000.) * theta * n_;
+  dfp_ddp   = -drp_ddp / 205000.;
+  feel      += dp * n_;
+  dfeel_ddeel += 2 * mu * theta * dp * (Stensor4::M() - (n_ ^ n_)) * iseq;
+  dfeel_ddp = n_;
+}
+
+@UpdateAuxiliaryStateVariables{
+  // erosion: the native Eps_p_max criterion (latched)
+  if (p > ppmax) {
+    brk = 1;
+  }
+}

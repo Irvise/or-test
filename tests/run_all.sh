@@ -128,6 +128,13 @@ if [ "${FULL:-0}" = "1" ]; then
   rc=$?
   record huang-erosion $rc
   [ $rc -ne 0 ] && echo "$out" | tail -3
+
+  # native /MAT/LAW36 vs the MFront twin on the dogbone (damage
+  # comparison, progressive erosion)
+  out=$(cd "$HERE/single-element/damage36" && timeout 3600 ./run.sh 2>&1)
+  rc=$?
+  record damage36 $rc
+  [ $rc -ne 0 ] && echo "$out" | tail -3
 fi
 
 # --- summary --------------------------------------------------------------

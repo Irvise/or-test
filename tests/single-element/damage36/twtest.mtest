@@ -1,0 +1,5 @@
+@ModellingHypothesis 'Tridimensional';
+@Behaviour<generic> 'gentwin/src/libBehaviour.so' 'Law36TwinGeneric';
+@ExternalStateVariable 'Temperature' 293.15;
+@ImposedStrain<function> 'EXX' '0.05*t/0.01';
+@Times {0., 0.01 in 50};
