@@ -14,8 +14,14 @@ n = min(len(rows) - 1, len(TL))
 if n < len(TL):
     print(f'FAIL (rows {n} < timeline {len(TL)})')
     sys.exit(1)
-# crystal: columns t, F(9), S(6); olh: t, strain(6), S(6)
+# auto-detect the stress column offset from the MTest output header:
+# finite-strain tables are t, F(9), S(6) (off=10); small-strain tables
+# are t, strain(6), S(6) (off=7)
 off = 10 if 'F1' in TL[0] else 7
+for line in open(sys.argv[2]):
+    if 'deformation gradient' in line or 'strain (' in line:
+        off = 7 if 'strain (' in line else 10
+        break
 errs = []
 nskip = 0
 for i in range(n):
