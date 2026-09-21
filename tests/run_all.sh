@@ -135,6 +135,13 @@ if [ "${FULL:-0}" = "1" ]; then
   rc=$?
   record damage36 $rc
   [ $rc -ne 0 ] && echo "$out" | tail -3
+
+  # Damage-isv -> OFF deletion route (erosion-block, 3/8 elements)
+  out=$(cd "$HERE/single-element/erosion-block" && timeout 600 \
+        /usr/bin/python3 erosion_gate.py 2>&1)
+  rc=$?
+  record erosion-block $rc
+  [ $rc -ne 0 ] && echo "$out" | tail -3
 fi
 
 # --- summary --------------------------------------------------------------
