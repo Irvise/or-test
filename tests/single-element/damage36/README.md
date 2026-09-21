@@ -39,6 +39,20 @@ Matches native LAW36 (PLAS_TAB) in its rate-less damage configuration:
 Gates (check.py): identical cycles, identical erosion counts, the
 mid-gauge stress within 2% per frame. **PASSED.**
 
+### Erosion-timing nuance
+
+The deletion MECHANISMS differ in timing by design: the native LAW36
+decays OFF multiplicatively (`OFF *= 0.8` per cycle once PLA > Eps_p_max
+— ~13 cycles from crossing to removal), while the twin's Broken wiring
+deletes IMMEDIATELY (one cycle after p crosses ppmax, the twin's
+erosion trigger being start-of-step). The final counts converge (the
+quasi-static pull gives every gauge element time to cross), but the
+per-element removal times differ by up to ~10 cycles — visible as a
+slight erosion-front phase shift between the runs (the first native
+erosion appears ~2% of the pull later than the twin's). The identical
+final counts and the <0.74% stress agreement show the difference is
+timing-only, not behavioural.
+
 ## Lessons (native-card and law-design)
 
 1. **The LAW36 card layout** (from qa-tests/miniqa/ACCELEROMETRES): the
