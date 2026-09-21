@@ -66,10 +66,27 @@ single-element/           single 8-node brick cases (fast, diagnostic)
                       control (run_restart.sh)
   threads/            -nt 1 vs -nt 4 bit-identical check (run_threads.sh)
   nan-probe/          NaN stress -> clean abort check
-  implicit-vs-rk/     implicit Newton vs RungeKutta head-to-head decks
-  erosion/            single-element erosion decks (mfront vs native pairs)
-  erosion-block/      2x2x2 gmsh block: /FAIL/JOHNSON consumes the law's
-                      DPLA and erodes 3 of 8 elements mid-run (README inside)
+  implicit-vs-rk/     implicit Newton vs RungeKutta on stiff
+                      viscoplasticity (run.sh; the rk divergence is the
+                      documented result - the gate asserts the pair)
+  erosion/            single-element erosion decks (mfront vs native pairs;
+                      STALE: the current JCRK has no Damage isv - the
+                      working gates are erosion-block + huang-erosion)
+  erosion-block/      2x2x2 gmsh block: Damage isv -> OFF deletion, 3 of 8
+                      elements erode mid-run (erosion_gate.py; FULL=1)
+  defstr/             JCRK-vs-LAW2 pair under Ismstr=4 (mfront-side pin)
+  bulkv-study/        orthotropic bulk-modulus study: exact K vs the Voigt
+                      average (22.5x error measured; the fix is in tfel)
+  sigo-study/         old-stress (SIGO) channel consistency: incremental vs
+                      total-strain ortho laws, 0.000% per-frame (run.sh)
+  objective-study/    objective frame-policy finite-strain coverage +
+                      restart pickup (crystal/objective-study)
+  damage/             native MFront damage mechanism (IsotropicDamage
+                      brick): MTest 3.9e-6 + engine softening/deletion
+                      gates (run.sh; wired in the fast subset)
+  damage36/           native /MAT/LAW36 vs the MFront Law36Twin on the
+                      dogbone: identical erosion counts, <0.74% gauge
+                      stress (run.sh; FULL=1)
   crystal/            Meric-Cailletaud FCC single crystal (finite-strain
                       brick), Ismstr=10 (mfront only)
   crystal-schmid/     single-brick crystal suite {fcc,bcc} x [001]/[011]/
