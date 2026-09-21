@@ -389,6 +389,24 @@ mean re-deriving the brick's semantics for no gate value — the law is
 already gated against native LAW44 (law44-shear, extreme pairs), the
 strongest available ground truth.
 
+## 2026-09 addition families (see tests/README.md for the full inventory)
+
+- damage/ + damage36/: the native MFront damage mechanism (IsotropicDamage
+  brick) and the native /MAT/LAW36-vs-MFront-twin dogbone comparison.
+  Damage laws MUST use @OpenRadiossVolumetricCorrection behaviour (the
+  native pressure replacement is undamaged-K and breaks softening).
+  The twin's Newton needs: frozen trial-state activation, plain-real
+  p^(n-1) floor, start-of-step erosion trigger, open softening band.
+- bulkv-study/: BULKV was the Voigt average (22.5x error); tfel now
+  computes the exact compliance-based K. The ortho-law baseline was
+  regenerated (the only native-policy user).
+- sigo-study/: the old-stress channel is CONSISTENT for incremental
+  laws under /PROP/TYPE6 (corrects the frame-study caveat).
+- objective-study/: the objective frame policy validated for
+  finite-strain laws + restart pickup (bit-exact); still opt-in.
+- path_audit.py: run after adding any suite script (catches the
+  stale-relative-depth bug class).
+
 ## Golden baseline and suite runner
 
 - `tests/baseline/results.txt`: strict golden values (cycles exact,
