@@ -51,6 +51,8 @@ dogbone-fcc|crystal/dogbone-fcc|MericCailletaudSingleCrystal.mfront|dogbone_ax00
 dogbone-fcc111|crystal/dogbone-fcc|MericCailletaudSingleCrystal.mfront|dogbone_ax111_0000.rad|dogbone_ax111_0001.rad|1200
 hexbar-001|crystal/dogbone-hexa|MericCailletaudSingleCrystal.mfront|hexbar_ax001_0000.rad|hexbar_ax001_0001.rad|1200
 hexbar-111|crystal/dogbone-hexa|MericCailletaudSingleCrystal.mfront|hexbar_ax111_0000.rad|hexbar_ax111_0001.rad|1200
+defstr-mfront|single-element/defstr|JCRK.mfront|mfront_0000.rad|mfront_0001.rad|280
+ogden-fs|single-element/ogden-fs|Ogden.mfront|mfront_0000.rad|mfront_0001.rad|280
 huangbar-001|crystal/dogbone-hexa|HuangSingleCrystal.mfront|hexbar_ax001_0000.rad|hexbar_ax001_0001.rad|1200
 huangbar-111|crystal/dogbone-hexa|HuangSingleCrystal.mfront|hexbar_ax111_0000.rad|hexbar_ax111_0001.rad|1200
 hcpbar-001|crystal/dogbone-hexa|MericCailletaudHCPSingleCrystal.mfront|hexbar_ax001_0000.rad|hexbar_ax001_0001.rad|1200
