@@ -142,6 +142,14 @@ if [ "${FULL:-0}" = "1" ]; then
   rc=$?
   record erosion-block $rc
   [ $rc -ne 0 ] && echo "$out" | tail -3
+
+  # implicit Newton vs explicit rk2 on stiff viscoplasticity (the rk
+  # divergence is the documented result - the gate asserts the pair)
+  out=$(cd "$HERE/single-element/implicit-vs-rk" && timeout 2400 \
+        ./run.sh 2>&1)
+  rc=$?
+  record implicit-vs-rk $rc
+  [ $rc -ne 0 ] && echo "$out" | tail -3
 fi
 
 # --- summary --------------------------------------------------------------
