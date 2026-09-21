@@ -12,6 +12,18 @@ dt) so the engine-time ratio is the per-call cost of the law.
 | dogbone | ~12k tet4, 1001 cyc | CSRK (explicit rk54) vs /MAT/LAW44 | 2.60s | 8.84s | **3.4x** |
 | dogbone | ~12k tet4, 1001 cyc | CSNative (closed-form, Default DSL) vs /MAT/LAW44 | 2.60s | 3.63s | **1.4x** |
 
+### Damage-law datapoint (2026-09, damage36 dogbone)
+
+| case | native | mfront | ratio |
+|---|---|---|---|
+| dogbone 12k tet4, 10001 cyc, 8 threads | /MAT/LAW36 4.14s | Law36Twin (Implicit softening) 10.57s | **2.6x** |
+
+The twin's ratio sits between the closed-form CSNative (1.4x) and the
+implicit Newton CS (6.4x): the residual-based return with the
+principal-strain FAIL factor adds Newton cost over the closed form,
+but the frozen activation gate keeps it far from the full implicit
+iteration count.
+
 ### Thread scaling (2026-09, 16-core host)
 
 | case | 1 thread | 8 threads | speedup |
