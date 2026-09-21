@@ -9,7 +9,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 R = os.path.join(HERE, "..", "..", "..", "run_test.sh")
-BEH = os.path.join(HERE, "..", "..", "behaviours", "JCRK.mfront")
+BEH = os.path.join(HERE, "..", "..", "..", "behaviours", "JCRK.mfront")
 
 
 def main():
