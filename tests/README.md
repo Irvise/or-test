@@ -28,7 +28,7 @@ differs.
 run_test.sh (repo root)   the 4-phase runner:
                           behaviour -> user library -> starter -> engine
 run_all.sh                pass/fail summary over the fast subset (~15-20 min);
-                          FULL=1 adds the 11 slow gates (see the script header)
+                          FULL=1 adds the 12 slow gates (see the script header)
 check_baseline.sh         golden-baseline regression check (--update to
                           regenerate; --cases a,b for targeted verify/update)
 run_metric.sh             one case -> one metrics line (used by the baseline;
@@ -159,8 +159,11 @@ mtest-replay/             MTest replay validation: capture the engine's
                           replay_rates.sh the rate-sweep extremes; laws
                           and tolerances in laws_table.sh)
 
-rubber-seal/              UNWIRED: Ogden law + seal geometry decks (no
-                          runner yet - candidate for a geometry test)
+rubber-seal/              Ogden hyperelastic rubber + /INTER/TYPE7
+                          contact + per-node joint-setting displacement
+                          (26k nodes, 17k bricks; run.sh; FULL=1; gate =
+                          completion + zero mass scaling - no analytic
+                          reference yet). 823 cycles for the 4 ms settle.
 
 dogbone/                  3D tensile sample (Gmsh meshes)
   tet4/               ~12k first-order tets (fast benchmark mesh)

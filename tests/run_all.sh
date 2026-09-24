@@ -3,8 +3,8 @@
 #
 # Usage:
 #   ./run_all.sh           # fast subset (~15-20 min)
-#   FULL=1 ./run_all.sh    # adds the 11 slow gates: rates-replay,
-#                          # dogbone-fcc/hexa, polycrystal, mtest-orient,
+#   FULL=1 ./run_all.sh    # adds the 12 slow gates: rates-replay,
+#                          # dogbone-fcc/hexa, polycrystal, mtest-orient, rubber-seal,
 #                          # flow-study, dogbone-tet4, huang-erosion,
 #                          # damage36, erosion-block, implicit-vs-rk
 #
@@ -204,6 +204,14 @@ if [ "${FULL:-0}" = "1" ]; then
   out=$(cd "$HERE/single-element/damage36" && timeout 3600 ./run.sh 2>&1)
   rc=$?
   record damage36 $rc
+  [ $rc -ne 0 ] && echo "$out" | tail -3
+
+  # rubber-seal: Ogden hyperelastic + /INTER/TYPE7 contact +
+  # per-node joint-setting displacement (first wiring: completion +
+  # mass-scaling health gate)
+  out=$(cd "$HERE/rubber-seal" && timeout 3600 ./run.sh 2>&1)
+  rc=$?
+  record rubber-seal $rc
   [ $rc -ne 0 ] && echo "$out" | tail -3
 
   # Damage-isv -> OFF deletion route (erosion-block, 3/8 elements)
