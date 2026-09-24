@@ -206,7 +206,11 @@ Metric conventions (the contract the baseline depends on):
 
 - **cycles**: `TOTAL NUMBER OF CYCLES` of the run
 - **energy**: `I-ENERGY` of the last cycle-table row (rows are identified
-  by `NODE`/`SOLID` and >= 12 fields)
+  by `NODE`/`SOLID` and >= 12 fields). User-law caveat: I-ENERGY
+  overcounts vs EXT-WORK by a growing factor (12x..85x observed) even on
+  stable runs, and the cycle-table ERROR% column is meaningless for
+  user-law runs — never gate on ERROR%; use MAS.ERR != 0 as the
+  blow-up health signal instead.
 - **stress**: 9-component element stress of the last animation frame,
   extracted via `anim_to_vtk`
 - **stress diffs** are normalised by the max |stress| component, so
