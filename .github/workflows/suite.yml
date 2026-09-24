@@ -1,0 +1,77 @@
+# Nightly/dispatch suite run for the MFront-OpenRadioss interface tests.
+#
+# The suite is portable (all paths env-overridable — see tests/README.md),
+# but the runners need BOTH toolchains built:
+#   - TFEL with -Denable-openradioss=ON (provides MFRONT_BIN)
+#   - OpenRadioss with the userlib SDK (provides OPENRADIOSS_PATH)
+# Both builds are cached; a full cold run takes ~1 h (mostly the two
+# builds), the suite itself ~30-45 min on 4 cores.
+#
+# NOTE: this repo currently has no remote — the workflow is ready for
+# the day it is hosted; until then it also documents the exact
+# environment the local runs assume.
+name: suite
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * *"   # nightly
+
+jobs:
+  fast-suite:
+    runs-on: ubuntu-24.04
+    env:
+      OR_BRANCH: 734-openradioss-finite-strain
+      OR_REPO: https://github.com/thelfer/tfel.git
+      RAD_VERSION: v2026.0.0
+      OPENRADIOSS_PATH: ${{ github.workspace }}/OpenRadioss
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gfortran cmake python3-numpy \
+            libboost-python-dev python3-dev
+
+      - name: cache OpenRadioss build
+        id: rad
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/OpenRadioss
+          key: openradioss-${{ env.RAD_VERSION }}
+
+      - name: build OpenRadioss (userlib SDK + solvers)
+        if: steps.rad.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch ${RAD_VERSION} \
+            https://github.com/OpenRadioss/OpenRadioss.git ${OPENRADIOSS_PATH}
+          cmake -B ${OPENRADIOSS_PATH}/build -S ${OPENRADIOSS_PATH} \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_Fortran_COMPILER=gfortran
+          cmake --build ${OPENRADIOSS_PATH}/build -j 4
+
+      - name: cache TFEL build
+        id: tfel
+        uses: actions/cache@v4
+        with:
+          path: tfel-build
+          key: tfel-${{ env.OR_BRANCH }}-${{ github.sha }}
+
+      - name: build TFEL (OpenRadioss interface)
+        if: steps.tfel.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch ${OR_BRANCH} ${OR_REPO} tfel
+          cmake -B tfel-build -S tfel \
+            -DCMAKE_BUILD_TYPE=Release -Denable-openradioss=ON
+          cmake --build tfel-build -j 4 --target mfront
+
+      - name: static audits (deck + path)
+        run: |
+          /usr/bin/python3 tests/deck_audit.py
+          /usr/bin/python3 tests/path_audit.py --selftest
+          /usr/bin/python3 tests/path_audit.py
+
+      - name: fast suite (29 gates incl. the inline baseline check)
+        run: |
+          export MFRONT_BIN="$(find tfel-build -name mfront -type f | head -1)"
+          tests/run_all.sh
