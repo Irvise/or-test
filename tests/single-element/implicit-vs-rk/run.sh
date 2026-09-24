@@ -5,8 +5,13 @@
 # DOCUMENTED RESULT (AGENTS.md): the implicit Newton SURVIVES; the
 # explicit rk2 DIVERGES - aborting CLEANLY with the wrapper's
 # DivergenceException diagnostic. The gate asserts exactly that pair.
-R=/home/fernando/Build/or_test/run_test.sh
+SUITE="$(cd $(dirname "$0")/../../.. && pwd)"   # repo root (self-contained)
+export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
+R=$SUITE/run_test.sh
 HERE="$(cd "$(dirname "$0")" && pwd)"
+
 cd "$HERE" || exit 1
 BEH=$HERE/../../../behaviours
 FAIL=0

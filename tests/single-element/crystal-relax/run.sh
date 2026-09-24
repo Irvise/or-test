@@ -1,8 +1,13 @@
 #!/bin/bash
 # Crystal relaxation suite: build decks (idempotent), run both law
 # variants, gate the relaxation physics.
-R=/home/fernando/Build/or_test/run_test.sh
+SUITE="$(cd $(dirname "$0")/../../.. && pwd)"   # repo root (self-contained)
+export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
+R=$SUITE/run_test.sh
 HERE="$(cd "$(dirname "$0")" && pwd)"
+
 cd "$HERE" || exit 1
 FAIL=0
 /usr/bin/python3 "$HERE/gen_decks.py" > /dev/null

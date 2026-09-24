@@ -25,6 +25,11 @@
 #   line and its gate (>20% apart) is enforced in run_metric.sh.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
+SUITE="$(cd "$HERE/.." && pwd)"   # repo root
+export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
+
 BASE="$HERE/baseline/results.txt"
 TOL_E=1e-4
 TOL_MDIFF=10.0   # percent

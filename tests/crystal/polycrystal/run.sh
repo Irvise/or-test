@@ -1,4 +1,8 @@
 #!/bin/bash
+SUITE="$(cd $(dirname "$0")/../../.. && pwd)"   # repo root (self-contained)
+export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
 # Polycrystal RVE runner: TWO crystal laws (FCC USER01 + numbered BCC
 # USER02, @OpenRadiossMaterialNumber) in ONE dynamic user library,
 # 8 oriented grains through /PROP/TYPE6 + /SKEW/FIX.
@@ -15,7 +19,7 @@ MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
 STARTER=$OPENRADIOSS_PATH/exec/starter_linux64_gf
 ENGINE=$OPENRADIOSS_PATH/exec/engine_linux64_gf
 SDK_LIBS=$RAD_USERLIB_SDK_PATH/$RAD_USERLIB_ARCH
-BEH=/home/fernando/Build/or_test/behaviours
+BEH=$SUITE/behaviours
 TFEL_LINK="-L$(tfel-config --library-path) -lMFrontProfiling -lTFELMaterial -lTFELMath -lTFELUtilities -lTFELException -lTFELNUMODIS"
 
 rm -rf wk && mkdir wk && cd wk || exit 1

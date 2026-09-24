@@ -11,9 +11,14 @@
 # decks (e.g. a fresh copy of a crystal-schmid case).
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
+SUITE="$(cd "$HERE/.." && pwd)"   # repo root
+export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
+
 R="$HERE/../../run_test.sh"
 MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
-SDK_LIBS="${RAD_USERLIB_SDK_PATH:-/home/fernando/Build/OpenRadioss/Tools/userlib_sdk/userlib_sdk}/linux64_gfortran"
+SDK_LIBS="${RAD_USERLIB_SDK_PATH:-$OPENRADIOSS_PATH/Tools/userlib_sdk/userlib_sdk}/linux64_gfortran"
 
 LAW="$(realpath "$1")"; S="$2"; E="$3"; OUT="$(realpath -m "$4")"
 
@@ -48,7 +53,7 @@ rm -f mfront.a
 ar -rs mfront.a $OBJS
 # build_userlib.bash reads these from the environment (run_test.sh's
 # exports do not propagate back to this shell)
-export RAD_USERLIB_SDK_PATH="${RAD_USERLIB_SDK_PATH:-/home/fernando/Build/OpenRadioss/Tools/userlib_sdk/userlib_sdk}"
+export RAD_USERLIB_SDK_PATH="${RAD_USERLIB_SDK_PATH:-$OPENRADIOSS_PATH/Tools/userlib_sdk/userlib_sdk}"
 export RAD_USERLIB_ARCH="${RAD_USERLIB_ARCH:-linux64_gfortran}"
 TFEL_LINK="-L$(tfel-config --library-path) -lMFrontProfiling -lTFELMaterial -lTFELMath -lTFELUtilities -lTFELException -lTFELNUMODIS"
 $SDK_LIBS/build_userlib.bash starter=lecmuser01.f engine=luser01.f \

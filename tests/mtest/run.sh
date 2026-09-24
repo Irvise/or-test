@@ -1,4 +1,8 @@
 #!/bin/bash
+SUITE="$(cd "$HERE/.." && pwd)"   # repo root
+export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
 # MTest cross-validation of the CowperSymonds law through the generic
 # interface (independent of the OpenRadioss path). Requires mtest on PATH
 # and the generic behaviour built here (CowperGeneric.mfront -> src/).

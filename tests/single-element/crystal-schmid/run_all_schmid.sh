@@ -2,9 +2,14 @@
 # Run the crystal-schmid single-element cases (FCC, BCC, HCP and Huang
 # laws) and gate the physics checks (crystallographic duality, [001]
 # uniaxiality, cycle-count equality). See check.py for the scope.
-R=/home/fernando/Build/or_test/run_test.sh
+SUITE="$(cd $(dirname "$0")/../../.. && pwd)"   # repo root (self-contained)
+export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
+R=$SUITE/run_test.sh
 HERE="$(cd "$(dirname "$0")" && pwd)"
-BEHAVIOURS=/home/fernando/Build/or_test/behaviours
+
+BEHAVIOURS=$SUITE/behaviours
 FAIL=0
 for lattice in fcc bcc hcp huang; do
   case $lattice in

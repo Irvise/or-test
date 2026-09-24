@@ -26,7 +26,7 @@ import mtest
 HERE = os.path.dirname(os.path.abspath(__file__))
 BEH = os.path.abspath(os.path.join(HERE, "..", "..", "..", "behaviours"))
 MFRONT = os.environ.get(
-    "MFRONT_BIN", "/home/fernando/Build/tfel-build/mfront/src/mfront")
+    "MFRONT_BIN", os.environ.get("MFRONT_BIN", os.environ.get("MFRONT_BIN", "/home/fernando/Build/tfel-build/mfront/src/mfront")))
 AXIAL = "FZZ"
 LATERALS = ["FXX", "FYY", "FXY", "FYX", "FXZ", "FZX", "FYZ", "FZY"]
 STRESS0 = ["SXX", "SYY", "SXY", "SYX", "SXZ", "SZX", "SYZ", "SZY"]

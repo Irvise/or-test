@@ -24,7 +24,41 @@ PAT = re.compile(
 # python-side: os.path.join(HERE, "..", ...) chains
 PAT_PY = re.compile(
     r"""(?:HERE|__file__),\s*((?:["']\.\.["'],\s*)+["']([\w.\-]+(?:/[\w.\-]+)*)["'])""")
+# hardcoded home-directory paths (portability bug class): any /home/<u>/
+# occurrence OUTSIDE an accepted env-fallback default is flagged.
+PAT_HOME = re.compile(r"/home/\w+/")
 
+
+def home_hits(src):
+    """Hardcoded /home/ occurrences not part of an env-fallback default.
+
+    Accepted (portable) forms: shell '${VAR:-/home/...}' defaults,
+    python os.environ.get("VAR", "/home/...") defaults (the get( call
+    may sit on a previous line), and comment lines. Everything else is
+    a portability break.
+    """
+    hits = []
+    lines = src.splitlines()
+    for i, line in enumerate(lines):
+        stripped = line.strip()
+        if stripped.startswith("#"):
+            continue
+        for m in PAT_HOME.finditer(line):
+            pre = line[:m.start()]
+            # shell ${VAR:-/home/...} default
+            if re.search(r"\$\{[A-Za-z_]+:-[^}]*$", pre):
+                continue
+            # python os.environ.get("VAR", "/home/...") default — the
+            # get( may be on this line or the previous one(s)
+            if re.search(r"os\.environ\.get\(\s*[\"'][\w]+[\"']\s*,"
+                         r"\s*[\"']?$", pre):
+                continue
+            prev = "\n".join(lines[max(0, i - 2):i])
+            if re.search(r"os\.environ\.get\(\s*[\"'][\w]+[\"']\s*,\s*$",
+                         prev):
+                continue
+            hits.append((i + 1, m.group(0)))
+    return hits
 
 def audit_file(path):
     hits = []
@@ -56,6 +90,8 @@ def audit_file(path):
         full = os.path.normpath(os.path.join(base, *[".."] * len(dirs), tail))
         if not os.path.exists(full):
             hits.append((path, "join(HERE, ....., " + tail + ")"))
+    for lineno, hit in home_hits(src):
+        hits.append((path, f"hardcoded /home/ path (line {lineno}): {hit}"))
     # variable indirection: VAR=$HERE/... then $VAR/<shared-resource>
     var_dirs = {}
     for m in re.finditer(r"(\w+)=(\$HERE(?:/(?:\.\./))+)([\w.]*)", src):

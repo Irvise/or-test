@@ -1,4 +1,8 @@
-export OPENRADIOSS_PATH=/home/fernando/Build/OpenRadioss
+SUITE="$(cd $(dirname "$0")/../../.. && pwd)"   # repo root (self-contained)
+export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
 export RAD_CFG_PATH="$OPENRADIOSS_PATH/hm_cfg_files"
 export RAD_H3D_PATH="$OPENRADIOSS_PATH/extlib/h3d/lib/linux64"
 export RAD_USERLIB_SDK_PATH="$OPENRADIOSS_PATH/Tools/userlib_sdk/userlib_sdk"

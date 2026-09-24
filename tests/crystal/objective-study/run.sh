@@ -6,8 +6,13 @@
 #  2. restart pickup with the frame R stored in UVAR: a split run
 #     (Tstop 5e-4, then /RUN root/2) must reproduce the single-shot
 #     final stress exactly
-R=/home/fernando/Build/or_test/run_test.sh
+SUITE="$(cd $(dirname "$0")/../../.. && pwd)"   # repo root (self-contained)
+export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
+R=$SUITE/run_test.sh
 HERE="$(cd "$(dirname "$0")" && pwd)"
+
 OBJ=$HERE/MericCailletaudSingleCrystalObj.mfront
 LEG=$HERE/../../../behaviours/MericCailletaudSingleCrystal.mfront
 FAIL=0
@@ -28,7 +33,7 @@ cp ../objs_0000.rad objs2_0000.rad
 cp ../objs2_0001.rad ../objs2_0002.rad .
 timeout 900 $R "$OBJ" objs2_0000.rad objs2_0001.rad . > run_leg1.log 2>&1
 [ $? -ne 0 ] && { echo "leg1 FAILED"; tail -3 run_leg1.log; exit 1; }
-timeout 900 /home/fernando/Build/OpenRadioss/exec/engine_linux64_gf -nt 8 \
+timeout 900 $OPENRADIOSS_PATH/exec/engine_linux64_gf -nt 8 \
   -i objs2_0002.rad > leg2.log 2>&1
 [ $? -ne 0 ] && { echo "leg2 FAILED"; tail -3 leg2.log; exit 1; }
 # match frames by TIME (the restarted run adds one extra final frame
@@ -36,7 +41,7 @@ timeout 900 /home/fernando/Build/OpenRadioss/exec/engine_linux64_gf -nt 8 \
 /usr/bin/python3 - "$HERE" <<'PY' || FAIL=1
 import glob, subprocess, sys
 here = sys.argv[1]
-anim = "/home/fernando/Build/OpenRadioss/Tools/exec/anim_to_vtk_linux64_gf"
+anim = os.environ.get("ANIM_TO_VTK", os.path.join(os.environ.get("OPENRADIOSS_PATH", "/home/fernando/Build/OpenRadioss"), "Tools", "exec", "anim_to_vtk_linux64_gf"))
 
 def frames(spec):
     out = []

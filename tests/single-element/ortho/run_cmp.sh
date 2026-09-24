@@ -1,7 +1,11 @@
 #!/bin/bash
+SUITE="$(cd $(dirname "$0")/../../.. && pwd)"   # repo root (self-contained)
+export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
 declare -A E S CYC
-R=/home/fernando/Build/or_test/run_test.sh
-TOOL=/home/fernando/Build/or_test/tests/tools/mfrontrun.py
+R=$SUITE/run_test.sh
+TOOL=$SUITE/tests/tools/mfrontrun.py
 B=$1
 cd "$(dirname "$0")"
 for side in mfront native; do

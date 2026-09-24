@@ -1,4 +1,8 @@
 #!/bin/bash
+SUITE="$(cd $(dirname "$0")/../../.. && pwd)"   # repo root (self-contained)
+export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
 # Crystal (finite-strain FCC Meric-Cailletaud) restart continuity test.
 #
 # OpenRadioss continuation mechanics (verified against the engine source
@@ -32,7 +36,7 @@ export FC=gfortran
 STARTER=$OPENRADIOSS_PATH/exec/starter_linux64_gf
 ENGINE=$OPENRADIOSS_PATH/exec/engine_linux64_gf
 TOOL="$(cd "$(dirname "$0")/../../tools" && pwd)/mfrontrun.py"
-BEH=/home/fernando/Build/or_test/behaviours/MericCailletaudSingleCrystal.mfront
+BEH=$SUITE/behaviours/MericCailletaudSingleCrystal.mfront
 MFRONT="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
 SDKROOT=$OPENRADIOSS_PATH/Tools/userlib_sdk/userlib_sdk
 SDK=$SDKROOT/linux64_gfortran

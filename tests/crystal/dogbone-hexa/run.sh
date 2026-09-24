@@ -8,8 +8,13 @@
 #   HCP:         multi-family (basal/prismatic/pyramidal) — no single
 #                ideal ratio; gated on the measured band (see check.py)
 # Mesh: pure-Python structured hexa8 grid (gen_decks.py).
-R=/home/fernando/Build/or_test/run_test.sh
+SUITE="$(cd $(dirname "$0")/../../.. && pwd)"   # repo root (self-contained)
+export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
+R=$SUITE/run_test.sh
 HERE="$(cd "$(dirname "$0")" && pwd)"
+
 BEH=$HERE/../../../behaviours
 FAIL=0
 

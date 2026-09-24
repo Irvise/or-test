@@ -14,6 +14,11 @@
 # run_metric.sh (which also produces the golden-baseline metrics).
 declare -A STATUS
 HERE="$(cd "$(dirname "$0")" && pwd)"
+SUITE="$(cd "$HERE/.." && pwd)"   # repo root
+export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
+
 
 record() {  # name, rc
   if [ "$2" -eq 0 ]; then STATUS[$1]="PASS"; else STATUS[$1]="FAIL"; fi

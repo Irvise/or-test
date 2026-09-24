@@ -1,6 +1,10 @@
 #!/bin/bash
+SUITE="$(cd $(dirname "$0")/../../.. && pwd)"   # repo root (self-contained)
+export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
 set -u
-export OPENRADIOSS_PATH=/home/fernando/Build/OpenRadioss
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
 export RAD_CFG_PATH="$OPENRADIOSS_PATH/hm_cfg_files"
 export RAD_USERLIB_SDK_PATH="$OPENRADIOSS_PATH/Tools/userlib_sdk/userlib_sdk"
 export RAD_USERLIB_ARCH=linux64_gfortran

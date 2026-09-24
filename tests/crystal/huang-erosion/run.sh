@@ -19,8 +19,13 @@
 # blow-up tripping the failure model on garbage strains, and D=0.02
 # could never fire on the physical gc (~5e-5). Deck fixed to the
 # all-nodes-BC-fixed style 2026-09; see tests/deck_audit.py.
-R=/home/fernando/Build/or_test/run_test.sh
+SUITE="$(cd $(dirname "$0")/../../.. && pwd)"   # repo root (self-contained)
+export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
+R=$SUITE/run_test.sh
 HERE="$(cd "$(dirname "$0")" && pwd)"
+
 BEH=$HERE/../../../behaviours/HuangSingleCrystal.mfront
 FAIL=0
 for root in huang_001 huerode; do

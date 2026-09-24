@@ -32,8 +32,8 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MFRONT = os.environ.get(
-    "MFRONT_BIN", "/home/fernando/Build/tfel-build/mfront/src/mfront")
-BEH = "/home/fernando/Build/or_test/behaviours/MericCailletaudSingleCrystal.mfront"
+    "MFRONT_BIN", os.environ.get("MFRONT_BIN", os.environ.get("MFRONT_BIN", "/home/fernando/Build/tfel-build/mfront/src/mfront")))
+BEH = os.environ.get("SUITE_ROOT", "/home/fernando/Build/or_test") + "/behaviours/MericCailletaudSingleCrystal.mfront"
 NAME = "MericCailletaudFiniteStrainSingleCrystalViscoPlasticity"
 T_RAMP = 3.0e-4
 T_END = 1.0e-3
@@ -89,7 +89,7 @@ def run(tag, beh_file, name, crystal_frame):
     os.makedirs(wk)
     r = subprocess.run(
         [MFRONT, "--obuild", "--interface=generic",
-         f"/home/fernando/Build/or_test/behaviours/{beh_file}"],
+         fos.environ.get("SUITE_ROOT", "/home/fernando/Build/or_test") + "/behaviours/{beh_file}"],
         cwd=wk, capture_output=True, text=True)
     if r.returncode != 0:
         print(r.stdout[-1500:])

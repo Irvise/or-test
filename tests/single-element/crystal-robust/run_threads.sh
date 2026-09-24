@@ -1,10 +1,14 @@
 #!/bin/bash
+SUITE="$(cd $(dirname "$0")/../../.. && pwd)"   # repo root (self-contained)
+export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
 # Thread determinism for the finite-strain crystal law (FCC Meric-Cailletaud):
 # -nt 1 vs -nt 4, bit-identical last animation files. The crystal law has a
 # large per-element state (Fe 9 + p[12] + a[12] + interface F 9) and a
 # 12-system Newton — a stronger threading-regression probe than the JCRK case.
-R=/home/fernando/Build/or_test/run_test.sh
-BEH=/home/fernando/Build/or_test/behaviours/MericCailletaudSingleCrystal.mfront
+R=$SUITE/run_test.sh
+BEH=$SUITE/behaviours/MericCailletaudSingleCrystal.mfront
 for nt in 1 4; do
   rm -rf wk && mkdir wk && cd wk
   cp ../crystal_0000.rad crystal_0000.rad

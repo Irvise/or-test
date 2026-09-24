@@ -94,7 +94,7 @@ print("law out :", np.round(sigK, 1))
 anim = sorted(glob.glob(os.path.join(HERE, "nat12A0??")))[-1]
 out = subprocess.run(
     [os.environ.get("ANIM_TO_VTK",
-                    "/home/fernando/Build/OpenRadioss/Tools/exec/anim_to_vtk_linux64_gf"),
+                    os.environ.get("ANIM_TO_VTK", os.path.join(os.environ.get("OPENRADIOSS_PATH", "/home/fernando/Build/OpenRadioss"), "Tools", "exec", "anim_to_vtk_linux64_gf"))),
      anim], capture_output=True, timeout=120).stdout.decode()
 i = out.find("TENSORS 3DELEM_Stress")
 rows = out[i:].split("\n")[1:4]

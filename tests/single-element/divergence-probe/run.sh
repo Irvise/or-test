@@ -5,9 +5,14 @@
 # + clean ERROR TERMINATION (no segfault, no silent continuation).
 # Pinned to 1 thread (the OpenMP error-exit caveat).
 HERE="$(cd "$(dirname "$0")" && pwd)"
+SUITE="$(cd $(dirname "$0")/../../.. && pwd)"   # repo root (self-contained)
+export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
+
 cd "$HERE" || exit 1
 FAIL=0
-OUT=$(OMP_NUM_THREADS=1 timeout 900 /home/fernando/Build/or_test/run_test.sh \
+OUT=$(OMP_NUM_THREADS=1 timeout 900 $SUITE/run_test.sh \
   "$HERE/../../../behaviours/DivergenceProbe.mfront" \
   divprobe_0000.rad divprobe_0001.rad . 2>&1)
 RC=$?

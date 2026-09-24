@@ -11,15 +11,20 @@
 # shortly after yield onset and "recovered" into post-explosion states
 # (bogus stresses, CST mass artifacts). Any imposed-displacement node
 # must also be BC-fixed -- see tests/README.md.
-R=/home/fernando/Build/or_test/run_test.sh
+SUITE="$(cd $(dirname "$0")/../../.. && pwd)"   # repo root (self-contained)
+export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
+R=$SUITE/run_test.sh
 HERE="$(cd "$(dirname "$0")" && pwd)"
+
 cd "$HERE" || exit 1
 BEH=$HERE/../../../behaviours/MericCailletaudSingleCrystal.mfront
 FAIL=0
 declare -A SIG
 for name in r50 r1e2 r2e2 r5e2; do
   echo "--- crystal_$name ---"
-  rm -f crystal_${name}A0?? crystal_${name}T01
+  rm -f crystal_${name}A[0-9][0-9][0-9] crystal_${name}T01
   timeout 900 $R "$BEH" crystal_${name}_0000.rad crystal_${name}_0001.rad . \
     > run_${name}.log 2>&1
   [ $? -ne 0 ] && { echo "crystal_$name FAILED"; tail -3 run_${name}.log; FAIL=1; continue; }
@@ -27,10 +32,10 @@ for name in r50 r1e2 r2e2 r5e2; do
 import glob, subprocess, sys, os
 here, name = sys.argv[1], sys.argv[2]
 os.chdir(here)
-anims = sorted(glob.glob(f"crystal_{name}A0??"))
+anims = sorted(glob.glob(f"crystal_{name}A[0-9][0-9][0-9]"))
 if not anims:
     print(0); sys.exit()
-out = subprocess.run(["/home/fernando/Build/OpenRadioss/Tools/exec/anim_to_vtk_linux64_gf", anims[-1]],
+out = subprocess.run([os.environ.get("ANIM_TO_VTK", os.path.join(os.environ.get("OPENRADIOSS_PATH", "/home/fernando/Build/OpenRadioss"), "Tools", "exec", "anim_to_vtk_linux64_gf")), anims[-1]],
                      capture_output=True).stdout.decode()
 lines = out.splitlines()
 i = next((k for k, l in enumerate(lines) if "3DELEM_Stress" in l), None)
@@ -56,10 +61,10 @@ os.chdir(here)
 names = ["r50", "r1e2", "r2e2", "r5e2"]
 res = {}
 for name in names:
-    anims = sorted(glob.glob(f"crystal_{name}A0??"))
+    anims = sorted(glob.glob(f"crystal_{name}A[0-9][0-9][0-9]"))
     best = None
     for a in anims:
-        out = subprocess.run(["/home/fernando/Build/OpenRadioss/Tools/exec/anim_to_vtk_linux64_gf", a],
+        out = subprocess.run([os.environ.get("ANIM_TO_VTK", os.path.join(os.environ.get("OPENRADIOSS_PATH", "/home/fernando/Build/OpenRadioss"), "Tools", "exec", "anim_to_vtk_linux64_gf")), a],
                              capture_output=True).stdout.decode()
         lines = out.splitlines()
         try:

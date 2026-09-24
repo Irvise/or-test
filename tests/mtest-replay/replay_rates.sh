@@ -12,6 +12,11 @@
 #        two MTest replays; intended for FULL=1 runs)
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
+SUITE="$(cd "$HERE/.." && pwd)"   # repo root
+export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
+
 PY="${PY:-/usr/bin/python3}"
 MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
 BEH="$HERE/../../behaviours/MericCailletaudSingleCrystal.mfront"
