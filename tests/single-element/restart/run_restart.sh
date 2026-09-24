@@ -3,18 +3,22 @@
 # .rst must produce the same final state as a single-shot run.
 # Sides: mfront (JCRK user law) AND native (LAW2 control).
 declare -A BR
-export OPENRADIOSS_PATH=/home/fernando/Build/OpenRadioss
+HERE="$(cd "$(dirname "$0")" && pwd)"
+SUITE="$(cd "$HERE/../../.." && pwd)"
+export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
+export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
 export RAD_CFG_PATH=$OPENRADIOSS_PATH/hm_cfg_files
 export LD_LIBRARY_PATH="$OPENRADIOSS_PATH/extlib/h3d/lib/linux64:$OPENRADIOSS_PATH/extlib/hm_reader/linux64/:$LD_LIBRARY_PATH"
 export OMP_NUM_THREADS=1
 export FC=gfortran
 STARTER=$OPENRADIOSS_PATH/exec/starter_linux64_gf
 ENGINE=$OPENRADIOSS_PATH/exec/engine_linux64_gf
-TOOL=/home/fernando/Build/or_test/tests/tools/mfrontrun.py
-BEH=/home/fernando/Build/or_test/behaviours/JCRK.mfront
-MFRONT=/home/fernando/Build/tfel-build/mfront/src/mfront
-SDKROOT=/home/fernando/Build/OpenRadioss/Tools/userlib_sdk/userlib_sdk
+TOOL="$SUITE/tests/tools/mfrontrun.py"
+BEH="$SUITE/behaviours/JCRK.mfront"
+MFRONT="$MFRONT_BIN"
+SDKROOT="$OPENRADIOSS_PATH/Tools/userlib_sdk/userlib_sdk"
 SDK=$SDKROOT/linux64_gfortran
+set -o pipefail
 
 rm -rf wk && mkdir wk && cd wk
 cp ../*.rad .
@@ -65,11 +69,14 @@ for ROOT in mfront native; do
   grep -a "TERMINATION" ${ROOT}_pf/pf.log | head -1
 
   # metrics: cycle-count continuity + final state equality
-  # (restarted p2 vs single-shot pf), via the shared analysis tool
+  # (restarted p2 vs single-shot pf), via the shared analysis tool;
+  # both verdicts are enforced (boundary exits non-zero on mismatch,
+  # pair is gated by --tol)
   timeout 120 $TOOL boundary ${ROOT}_pf/${ROOT}_0001.out \
-    ${ROOT}_p1/${ROOT}_0001.out ${ROOT}_p2/${ROOT}_0001.out
+    ${ROOT}_p1/${ROOT}_0001.out ${ROOT}_p2/${ROOT}_0001.out \
+    || { echo "${ROOT} boundary FAILED"; BR[$ROOT]=1; continue; }
   timeout 120 $TOOL pair ${ROOT}_p2/${ROOT}_0001.out ${ROOT}_pf/${ROOT}_0001.out \
-    ${ROOT}_p2 ${ROOT} ${ROOT}_pf ${ROOT} | sed "s/^/${ROOT} /"
+    ${ROOT}_p2 ${ROOT} ${ROOT}_pf ${ROOT} --tol 5,5 | sed "s/^/${ROOT} /"
   BR[$ROOT]=$?
 done
 

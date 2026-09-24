@@ -225,6 +225,38 @@ def fmt_pair(case, d):
 # --------------------------------------------------------------------------
 # commands
 # --------------------------------------------------------------------------
+def parse_tol(args):
+    """Extract an optional '--tol E[,S]' / ['--tol', 'E', 'S'] argument.
+
+    Returns (tol, remaining_args). `tol` is None when absent, a float
+    for single-value commands (frames) and a (energy, stress) tuple for
+    pair. Without --tol the commands stay informational (exit 0).
+    """
+    tol, rest, pending = None, [], 0
+    for a in args:
+        if pending:
+            pending -= 1
+            try:
+                for x in a.split(","):
+                    tol = tol + (float(x),) if tol is not None else (float(x),)
+                continue
+            except ValueError:
+                rest.append(a)
+                continue
+        if a == "--tol":
+            tol = ()
+            pending = 2
+            continue
+        if a.startswith("--tol="):
+            vals = tuple(float(x) for x in a[6:].split(",") if x.strip())
+            tol = vals if vals else None
+            continue
+        rest.append(a)
+    if isinstance(tol, tuple):
+        tol = tol[0] if len(tol) == 1 else tol
+    return tol, rest
+
+
 def cmd_metrics(args):
     if len(args) < 1:
         print("usage: metrics <root>_0001.out [<animA###> ...]"); return 1
@@ -235,14 +267,42 @@ def cmd_metrics(args):
 
 
 def cmd_pair(args):
-    """usage: pair <mfront_out> <native_out> [<mfAnimDir> <mfRoot> <natAnimDir> <natRoot>]"""
+    """usage: pair <mfront_out> <native_out> [<mfAnimDir> <mfRoot> <natAnimDir> <natRoot>] [--tol E,S]
+
+    With --tol E,S the comparison is a gate: exit 1 when either diff
+    exceeds its tolerance (percent) or the cycle counts differ.
+    --tol E,S,C allows a relative cycle-count tolerance of C percent
+    (explicit dynamics accumulate a few-cycle drift at high rates).
+    Without --tol the output is informational (exit 0).
+    """
+    tol, args = parse_tol(args)
     if len(args) < 2:
-        print("usage: pair <mfront_out> <native_out> [<mfAnimDir> <mfRoot> <natAnimDir> <natRoot>]")
+        print("usage: pair <mfront_out> <native_out> [<mfAnimDir> <mfRoot> <natAnimDir> <natRoot>] [--tol E,S]")
         return 1
     manim = last_anim(args[2], args[3]) if len(args) > 3 else None
     nanim = last_anim(args[4], args[5]) if len(args) > 5 else None
     case = os.path.basename(os.path.dirname(os.path.abspath(args[0])))
-    print(fmt_pair(case, pair(args[0], args[1], manim, nanim)))
+    d = pair(args[0], args[1], manim, nanim)
+    print(fmt_pair(case, d))
+    if tol is None:
+        return 0
+    tol_e, tol_s = tol[0], tol[1]
+    tol_c = tol[2] if len(tol) > 2 else 0.0
+    if tol_c > 0:
+        cn = d["cycles_n"] or 0
+        cyc_ok = (abs((d["cycles_m"] or 0) - cn)
+                  <= max(1, cn * tol_c / 100.0))
+    else:
+        cyc_ok = d["cycles_m"] == d["cycles_n"]
+    bad = (not cyc_ok
+           or (d["energy_diff"] or 0) > tol_e
+           or (d["stress_diff"] or 0) > tol_s)
+    if bad:
+        print(f"PAIR CHECK FAILED (tol energy {tol_e}% stress {tol_s}% "
+              f"cycles {tol_c}%)")
+        return 1
+    print(f"PAIR CHECK PASSED (tol energy {tol_e}% stress {tol_s}% "
+          f"cycles {tol_c}%)")
     return 0
 
 
@@ -263,13 +323,16 @@ def cmd_runs(args):
 def cmd_frames(args):
     """Per-frame stress comparison between two animation file series.
 
-    usage: frames <mfAnimDir> <mfRoot> <natAnimDir> <natRoot>
+    usage: frames <mfAnimDir> <mfRoot> <natAnimDir> <natRoot> [--tol T]
     Pairs files by frame number, converts each with anim_to_vtk and
     reports the worst component difference (max-|stress| normalised)
-    per frame and overall.
+    per frame and overall. With --tol the comparison is a gate: exit 1
+    when the worst diff exceeds T percent (or when NO frame could be
+    compared); without it the output is informational (exit 0).
     """
+    tol, args = parse_tol(args)
     if len(args) < 4:
-        print("usage: frames <mfAnimDir> <mfRoot> <natAnimDir> <natRoot>")
+        print("usage: frames <mfAnimDir> <mfRoot> <natAnimDir> <natRoot> [--tol T]")
         return 1
     mf = sorted(glob.glob(os.path.join(args[0], args[1] + "A[0-9][0-9][0-9]")))
     worst, nf = 0.0, 0
@@ -287,6 +350,15 @@ def cmd_frames(args):
             nf += 1
             worst = max(worst, d)
     print(f"per-frame stress: max rel diff {worst:.3f}% over {nf} frames")
+    if tol is None:
+        return 0
+    if nf == 0:
+        print("FRAMES CHECK FAILED (no comparable frames)")
+        return 1
+    if worst > tol:
+        print(f"FRAMES CHECK FAILED (worst {worst:.3f}% > tol {tol}%)")
+        return 1
+    print(f"FRAMES CHECK PASSED (worst {worst:.3f}% <= tol {tol}%)")
     return 0
 
 
