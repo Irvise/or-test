@@ -232,14 +232,30 @@ Metric conventions (the contract the baseline depends on):
 - decks use ONE `/IMPDISP` per direction on distinct node groups (two
   IMPDISP cards on the same group are fragile)
 - crystal-plasticity SINGLE-ELEMENT decks: every imposed-displacement
-  node must ALSO be BC-fixed (uniaxial-strain style, as in crystal/).
-  Free-top + /IMPDISP crystal single-element decks blow up shortly after
+  node must carry at least one BC constraint; the suite convention is
+  full fixation (111, uniaxial-strain style, as in crystal/) — the
+  laterally-fixed relax decks are the validated exception.
+  Driven nodes with NO boundary condition blow up shortly after
   yield onset (K-ENERGY explosion), the /DT/NODA/CST mass scaling tames
   the blow-up and the run "recovers" into a plausible-looking but bogus
   state (stresses scatter +-16% with the recovery path). Finite-strain
   crystal decks at coarser relative dt (dogbone meshes) are unaffected.
   Other law families (JC, damage, maxwell, ortho) are validated with the
   free-top style and need no change. Fixed 2026-09
+  Evidence chain (2026-09 debugging): (a) the free-top decks blow up at
+  ANY rate — 50/s and 500/s alike, so this is not a rate effect; (b) the
+  tieprobe experiment (the crystal deck with the shear /IMPDISP removed,
+  pure tension, fixed_all) is stable at both 50/s and 500/s with zero
+  mass scaling — so the tied-slip-system ambiguity is present but
+  harmless under the fixed_all kinematics, i.e. the tied systems are not
+  the trigger by themselves; (c) with every driven node BC-fixed the
+  whole crystal family (rates/schmid/relax-probe) is stable and
+  monotone; (d) the enforcement is automated in tests/deck_audit.py.
+  Leading mechanism hypothesis: at the single-element Courant dt the
+  dynamically-free driven face plus the tied-slip yield surface allows
+  an unconstrained plastic flow mode right at yield onset; the exact
+  trigger was not pinned further (the laterally-fixed relax decks show
+  partial constraint suffices at slow rates).
 - `Ismstr` in `/PROP/SOLID` selects the element strain formulation and
   MUST match the law family: strain-based laws are validated for
   `Ismstr=1` (cleanest) and work under the default `Ismstr=4` and
