@@ -394,6 +394,47 @@ def cmd_gauge(args):
     return 0
 
 
+def cmd_vtk(args):
+    """Convert Radioss animation series to VTK files, in place.
+
+    usage: vtk <dir> [<root> ...]
+
+    Every animation file <root>A### under <dir> (all roots found when
+    no root list is given) is converted to <root>A###.vtk NEXT TO it,
+    ready to open as a file series in ParaView (legacy VTK reader).
+    Existing .vtk files are overwritten; .vtk is gitignored suite-wide.
+    Exit 1 when no animation file could be converted.
+    """
+    if len(args) < 1:
+        print("usage: vtk <dir> [<root> ...]")
+        return 1
+    directory = args[0]
+    if not os.path.isdir(directory):
+        print(f"vtk: no such directory: {directory}")
+        return 1
+    if len(args) > 1:
+        roots = args[1:]
+        anims = []
+        for root in roots:
+            anims += sorted(glob.glob(
+                os.path.join(directory, root + "A[0-9][0-9][0-9]")))
+    else:
+        anims = sorted(glob.glob(
+            os.path.join(directory, "*A[0-9][0-9][0-9]")))
+    done = 0
+    for a in anims:
+        out = subprocess.run([ANIM_TO_VTK, a], capture_output=True,
+                             timeout=300)
+        if out.returncode != 0 or not out.stdout:
+            print(f"vtk: FAILED {a}")
+            continue
+        with open(a + ".vtk", "wb") as fh:
+            fh.write(out.stdout)
+        done += 1
+    print(f"vtk: converted {done} animation file(s) in {directory}")
+    return 0 if done else 1
+
+
 COMMANDS = {
     "metrics": cmd_metrics,
     "pair": cmd_pair,
@@ -401,6 +442,7 @@ COMMANDS = {
     "frames": cmd_frames,
     "boundary": cmd_boundary,
     "gauge": cmd_gauge,
+    "vtk": cmd_vtk,
 }
 
 
