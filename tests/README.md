@@ -98,6 +98,9 @@ single-element/           single 8-node brick cases (fast, diagnostic)
   crystal-relax/      viscoplastic relaxation: ramp+hold, n=10/30 pair
                       (run.sh/check.py; lateral-confinement findings);
                       uniaxial-strain decks (all nodes BC-fixed)
+  crystal-rates/      strain-rate sweep 50/100/200/500 s^-1 on the
+                      crystal brick (run.sh; same-strain monotone gate
+                      + MAS.ERR health check); uniaxial-strain decks
   ismstr4-investigation/  Ismstr=4 user-law degradation root cause
                       (instrumented reproduction + engine source trace)
 

@@ -36,8 +36,20 @@ def audit_file(path):
     for m in PAT.finditer(src):
         ref = m.group(1)
         full = os.path.normpath(os.path.join(base, ref))
-        if not os.path.exists(full):
-            hits.append((path, "$HERE/" + ref))
+        if os.path.exists(full):
+            continue
+        if src[m.end():m.end() + 1] == "$":
+            # parameterised tail (e.g. behaviours/SoundSp${v^}.mfront —
+            # the regex stops before the ${...}): resolve by prefix-match
+            # against the containing directory
+            pdir = os.path.dirname(full)
+            pbase = os.path.basename(ref)
+            try:
+                if any(e.startswith(pbase) for e in os.listdir(pdir)):
+                    continue
+            except OSError:
+                pass
+        hits.append((path, "$HERE/" + ref))
     for m in PAT_PY.finditer(src):
         dirs = re.findall(r'["\']\.\.["\']', m.group(1))
         tail = m.group(2)

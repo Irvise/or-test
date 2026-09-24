@@ -94,8 +94,6 @@ for name in names:
     if b is None:
         print(f"  {name}: NO FRAME"); ok = False; continue
     print(f"  {name}: eps={b[1]:.4f} sig_zz={b[2]:.5g}")
-    if name == "r5e2":
-        continue  # the diverged run: excluded from the ordering
     if prev is not None and b[2] < prev * 0.95:
         ok = False
     prev = b[2]
