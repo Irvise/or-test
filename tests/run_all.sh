@@ -3,7 +3,10 @@
 #
 # Usage:
 #   ./run_all.sh           # fast subset (~15-20 min)
-#   FULL=1 ./run_all.sh    # adds dogbone/tet4
+#   FULL=1 ./run_all.sh    # adds the 11 slow gates: rates-replay,
+#                          # dogbone-fcc/hexa, polycrystal, mtest-orient,
+#                          # flow-study, dogbone-tet4, huang-erosion,
+#                          # damage36, erosion-block, implicit-vs-rk
 #
 # Per-family runners are used where they exist (rates/run.sh,
 # cyclic/run_cmp.sh, restart/run_restart.sh, threads/run_threads.sh);
@@ -24,54 +27,73 @@ record deck-audit $rc
 [ $rc -ne 0 ] && echo "$out" | grep -v "^--- deck audit" | tail -5
 
 # --- single-element families + extreme pairs (metrics) -------------------
+# each metric line is diffed against tests/baseline/results.txt inline,
+# so drift detection does not require the separate check_baseline.sh
+# re-run; its tolerances apply (cycles exact, energy/stress 1e-4 rel,
+# extreme mdiff absolute 10 percentage points)
 for c in kin law44-shear law2-jc maxwell nan-probe temperature crystal ortho-law multi-material dispatch extreme-xA5 \
          extreme-s200 extreme-x50cs; do
   out=$(timeout 280 "$HERE/run_metric.sh" "$c" 2>&1)
   rc=$?
   record "$c" $rc
-  [ $rc -ne 0 ] && echo "$out" | tail -3
+  if [ $rc -ne 0 ]; then echo "$out" | tail -3; continue; fi
+  line=$(echo "$out" | tail -1)
+  drift=$(/usr/bin/python3 "$HERE/baseline_diff.py" "$line" 2>&1)
+  brc=$?
+  if [ $brc -ne 0 ]; then
+    record "$c" 1
+    echo "  BASELINE DRIFT: $drift"
+  fi
 done
 
 # --- MTest replay validation (interface codegen gate) ---------------------
 out=$(timeout 2400 "$HERE/mtest-replay/check_replay.sh" 2>&1)
-record mtest-replay $?
-[ $? -ne 0 ] && echo "$out" | tail -3
+rc=$?
+record mtest-replay $rc
+[ $rc -ne 0 ] && echo "$out" | tail -3
 
 # --- rate sweep -----------------------------------------------------------
 out=$(cd "$HERE/single-element/rates" && timeout 900 ./run.sh 2>&1)
-record rates $?
-[ $? -ne 0 ] && echo "$out" | tail -3
+rc=$?
+record rates $rc
+[ $rc -ne 0 ] && echo "$out" | tail -3
 
 # --- cyclic ---------------------------------------------------------------
 out=$(cd "$HERE/single-element/cyclic" && timeout 900 ./run_cmp.sh 2>&1)
-record cyclic $?
-[ $? -ne 0 ] && echo "$out" | tail -3
+rc=$?
+record cyclic $rc
+[ $rc -ne 0 ] && echo "$out" | tail -3
 
 # --- restart --------------------------------------------------------------
 out=$(cd "$HERE/single-element/restart" && timeout 900 ./run_restart.sh 2>&1)
-record restart $?
-[ $? -ne 0 ] && echo "$out" | tail -3
+rc=$?
+record restart $rc
+[ $rc -ne 0 ] && echo "$out" | tail -3
 
 # --- threads --------------------------------------------------------------
 out=$(cd "$HERE/single-element/threads" && timeout 900 ./run_threads.sh 2>&1)
-record threads $?
-[ $? -ne 0 ] && echo "$out" | tail -3
+rc=$?
+record threads $rc
+[ $rc -ne 0 ] && echo "$out" | tail -3
 
 # --- crystal plasticity suite (see tests/crystal/README.md) ---------------
 out=$(cd "$HERE/single-element/crystal-schmid" && timeout 1200 \
       ./run_all_schmid.sh 2>&1)
-record crystal-schmid $?
-[ $? -ne 0 ] && echo "$out" | tail -3
+rc=$?
+record crystal-schmid $rc
+[ $rc -ne 0 ] && echo "$out" | tail -3
 
 out=$(cd "$HERE/single-element/crystal-robust" && timeout 900 \
       ./run_threads.sh 2>&1)
-record crystal-threads $?
-[ $? -ne 0 ] && echo "$out" | tail -3
+rc=$?
+record crystal-threads $rc
+[ $rc -ne 0 ] && echo "$out" | tail -3
 
 out=$(cd "$HERE/single-element/crystal-restart" && timeout 1200 \
       ./run_restart.sh 2>&1)
-record crystal-restart $?
-[ $? -ne 0 ] && echo "$out" | tail -3
+rc=$?
+record crystal-restart $rc
+[ $rc -ne 0 ] && echo "$out" | tail -3
 
 # viscoplastic relaxation (ramp+hold, n=10/30)
 out=$(cd "$HERE/single-element/crystal-relax" && timeout 2400 \
