@@ -117,11 +117,18 @@ case "$CASE" in
       cd ..
     done
     # thread-agnostic: the trailing element id in the cycle table varies
-    # with thread scheduling (the energies do not)
-    E1=$(grep -aE "^ +[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +NODE +[0-9]+ " s_mfront/mfront_0001.out | tail -1 | awk '{print $7}')
-    E2=$(grep -aE "^ +[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +NODE +[0-9]+ " s_native/native_0001.out | tail -1 | awk '{print $7}')
+    # with thread scheduling (the energies do not). Anchored on the
+    # 13-column cycle-table row and fail-checked: an unanchored regex
+    # returning empty used to PASS silently with a bogus mdiff (the
+    # vacuous-regex class that hit the crystal-rates MAS.ERR gate).
+    E1=$(grep -aE "^ +[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +NODE .*$" s_mfront/mfront_0001.out | tail -1 | awk '{print $7}')
+    E2=$(grep -aE "^ +[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +[0-9]\.[0-9]+E-[0-9]+ +NODE .*$" s_native/native_0001.out | tail -1 | awk '{print $7}')
     C1=$(grep -a 'TOTAL NUMBER OF CYCLES' s_mfront/mfront_0001.out | grep -oE '[0-9]+' | tail -1)
     C2=$(grep -a 'TOTAL NUMBER OF CYCLES' s_native/native_0001.out | grep -oE '[0-9]+' | tail -1)
+    if [ -z "$E1" ] || [ -z "$E2" ] || [ -z "$C1" ] || [ -z "$C2" ]; then
+      echo "$CASE FAILED (metric extraction empty: E1=$E1 E2=$E2 C1=$C1 C2=$C2)"
+      exit 1
+    fi
     if [ "$C1" != "$C2" ]; then echo "$CASE FAILED (cycles $C1 vs $C2)"; exit 1; fi
     echo "$CASE cycles=$C1 energy=$E1 mdiff=$(/usr/bin/python3 -c "print(f'{abs($E1-$E2)/max(abs($E2),1e-30)*100:.2e}')")"
     ;;

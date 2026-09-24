@@ -22,6 +22,14 @@ and shear stresses over-determines the Newton):
      sigma_ss = tau_ss/m.
 
 Usage: ./flow_study.py
+
+NOTE (2026-09): the quoted Radioss reference (576.26 MPa at 5% strain)
+predates the deck BC fix (see tests/README.md) — it was the poisoned
+free-top post-blowup value. The clean fixed_all [001] value is
+7670.47 MPa (sigma_zz with the uniaxial-strain confinement). The
+study's MTest numbers are unaffected; only the Radioss comparison
+anchor is stale. The gate below checks COMPLETION only (this is an
+investigation, not a physics gate).
 """
 import json
 import os
@@ -138,14 +146,30 @@ def main():
     print(f"  steady state, 8 equally-stressed systems: {ss8:.2f} MPa")
     print(f"  steady state, 1 system:                   {ss1:.2f} MPa")
     print(f"  elastic at 5%:                            {E * TARGET:.0f} MPa")
-    print(f"  Radioss single-element reference:         576.26 MPa")
+    print(f"  Radioss single-element reference:         576.26 MPa "
+          "(STALE: pre-BC-fix poisoned value; clean = 7670.47)")
     results["steady_state_8sys"] = ss8
     results["steady_state_1sys"] = ss1
-    results["radioss_reference"] = 576.26
+    results["radioss_reference"] = 576.26  # STALE: pre-BC-fix value
+    results["radioss_reference_fixed_all"] = 7670.47
 
+    # completion gate: every MTest case must have produced a finite,
+    # positive stress (an investigation, not a physics gate — the
+    # interpretation of the values is the study's output, not a
+    # pass/fail physics claim)
+    missing = [k for k, v in results.items() if v is None]
+    bad = [k for k, v in results.items()
+           if isinstance(v, float) and not (v > 0.0) ]
     with open(os.path.join(HERE, "flow_study.json"), "w") as f:
         json.dump(results, f, indent=1, default=str)
     print("written flow_study.json")
+    if missing:
+        print(f"FLOW-STUDY INCOMPLETE (failed cases: {', '.join(missing)})")
+        return 1
+    if bad:
+        print(f"FLOW-STUDY FAILED (non-physical outputs: {', '.join(bad)})")
+        return 1
+    print("FLOW-STUDY COMPLETE (all cases produced finite positive stress)")
     return 0
 
 

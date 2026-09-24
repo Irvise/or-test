@@ -8,5 +8,6 @@
  "variant_noQnoC": 8610.08701759,
  "steady_state_8sys": 243.66202949204032,
  "steady_state_1sys": 262.2593814905034,
- "radioss_reference": 576.26
+ "radioss_reference": 576.26,
+ "radioss_reference_fixed_all": 7670.47
 }
