@@ -34,6 +34,11 @@ def main():
         return 2
     new = parse(sys.argv[1])
     case = sys.argv[1].split()[0]
+    if "cycles" not in new:
+        # not a metric line (e.g. dispatch's verdict line — gated
+        # in-branch, deliberately not baselined)
+        print(f"{case}: not a metric line, drift check skipped")
+        return 0
     old = None
     if os.path.exists(BASE):
         for line in open(BASE):
