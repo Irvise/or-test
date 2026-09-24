@@ -81,6 +81,13 @@ rc=$?
 record damage $rc
 [ $rc -ne 0 ] && echo "$out" | tail -3
 
+# hard-divergence probe: sub-stepping exhaustion -> ARRET(2) abort
+out=$(cd "$HERE/single-element/divergence-probe" && timeout 600 \
+      ./run.sh 2>&1)
+rc=$?
+record divergence-probe $rc
+[ $rc -ne 0 ] && echo "$out" | tail -3
+
 # geometry-modelled cases (Gmsh mesh / Python RVE); slower
 if [ "${FULL:-0}" = "1" ]; then
   out=$(cd "$HERE/crystal/dogbone-fcc" && timeout 2400 ./run.sh 2>&1)

@@ -1,0 +1,25 @@
+@DSL Implicit;
+@Behaviour DivergenceProbe;
+@Author irvise;
+@Date 2026;
+@Interface OpenRadioss;
+@ModellingHypothesis Tridimensional;
+@Description {"Hard-divergence probe: the Newton residual is a nonzero constant with zero derivative - unsatisfiable by any correction. The wrapper sub-stepping (up to ~100 sub-steps) exhausts on the very first call and the integration terminates through the engine ARRET(2) path. Exercises the sub-stepping-exhaustion abort route (commit a9199ed6a), complementary to NaNProbe (NaN detection) - no valid output exists for this law by construction."};
+
+@Epsilon 1e-14;
+@Theta 1;
+
+@Brick StandardElasticity;
+
+@ElasticMaterialProperties {70000., 0.3};
+
+@StateVariable strain p;
+p.setGlossaryName("EquivalentPlasticStrain");
+
+@Integrator{
+  // unsatisfiable residual: constant 1, zero derivative. The Newton
+  // solve is singular (zero pivot) / never converges (fp != 0 always)
+  // -> integration failure on the first call, every sub-step
+  fp = 1.;
+  dfp_ddp = 0.;
+}
