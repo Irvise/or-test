@@ -20,10 +20,17 @@ R="$HERE/../../run_test.sh"
 MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
 SDK_LIBS="${RAD_USERLIB_SDK_PATH:-$OPENRADIOSS_PATH/Tools/userlib_sdk/userlib_sdk}/linux64_gfortran"
 
-LAW="$(realpath "$1")"; S="$2"; E="$3"; OUT="$(realpath -m "$4")"
+LAW="$(realpath "$1")"; S="$(realpath "$2")"; E="$(realpath "$3")"
+OUT="$(realpath -m "$4")"
+SNAME="$(basename "$S")"; ENAME="$(basename "$E")"
 
-rm -rf capwk && mkdir capwk && cd capwk
-cp "../$S" "../$E" .
+# workspace in a private temp dir: no capwk/ litter in the caller's
+# directory (the former ./capwk habit left scratch in tracked dirs)
+CAPWK="$(mktemp -d /tmp/opencode/mfr_capture_XXXX)"
+trap 'rm -rf "$CAPWK"' EXIT
+cd "$CAPWK"
+cp "$S" "$E" .
+S="$SNAME"; E="$ENAME"
 
 # 1. normal build + run (captures the engine listing incl. stderr)
 timeout 1200 $R "$LAW" "$S" "$E" . > build_run.log 2>&1

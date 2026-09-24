@@ -14,15 +14,24 @@ n = min(len(rows) - 1, len(TL))
 if n < len(TL):
     print(f'FAIL (rows {n} < timeline {len(TL)})')
     sys.exit(1)
-# auto-detect the stress column offset from the MTest output header:
+# detect the stress column offset from the MTest output header:
 # finite-strain tables are t, F(9), S(6) (off=10); small-strain tables
-# are t, strain(6), S(6) (off=7)
-off = 10 if 'F1' in TL[0] else 7
+# are t, strain(6), S(6) (off=7). Header text is the only source of
+# truth (the former 'F1' in TL[0] shortcut was dead code: parse_debug
+# always writes F1).
+off = 10
 for line in open(sys.argv[2]):
     if 'deformation gradient' in line or 'strain (' in line:
         off = 7 if 'strain (' in line else 10
         break
 errs = []
+nfull = 0
+for r in TL:
+    if not r.get('sub'):
+        nfull += 1
+if nfull == 0:
+    print('FAIL (timeline has no full_step records to compare)')
+    sys.exit(1)
 nskip = 0
 for i in range(n):
     # engine sub-step segments are replay pieces, not cycle-end states:

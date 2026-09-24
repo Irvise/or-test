@@ -15,6 +15,7 @@
 # machine precision on every other segment — see README.md.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
+. "$HERE/laws_table.sh"
 SUITE="$(cd "$HERE/.." && pwd)"   # repo root
 export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
 export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
@@ -46,26 +47,17 @@ compare() {  # name, replay-script, timeline, output-file, tolerance
   [ "${rc%% *}" = "PASS" ]
 }
 
-build_generic crystal MericCailletaudSingleCrystal.mfront || exit 1
-crystal_lib=$(cd wk_crystal && pwd)/src/libBehaviour.so
-build_generic olh OrthotropicLinearHardeningOpenRadioss.mfront || exit 1
-olh_lib=$(cd wk_olh && pwd)/src/libBehaviour.so
-build_generic bcc MericCailletaudBCCSingleCrystal.mfront || exit 1
-bcc_lib=$(cd wk_bcc && pwd)/src/libBehaviour.so
-build_generic hcp MericCailletaudHCPSingleCrystal.mfront || exit 1
-hcp_lib=$(cd wk_hcp && pwd)/src/libBehaviour.so
-build_generic huang HuangSingleCrystal.mfront || exit 1
-huang_lib=$(cd wk_huang && pwd)/src/libBehaviour.so
+# build the generic libraries (one wk_<name> per table row)
+while IFS='|' read -r name beh _cls _tl _dat _tol; do
+  build_generic "$name" "$beh" || exit 1
+done < <(replay_rows)
 
 rc=0
-GENERIC_LIB=$crystal_lib compare crystal replay_crystal.py \
-  radioss_timeline_hp.json mtest_out_hp.dat 1e-8 || rc=1
-GENERIC_LIB=$olh_lib compare olh replay_olh.py \
-  olh_timeline.json olh_mtest.dat 1e-8 || rc=1
-GENERIC_LIB=$bcc_lib BEHAVIOUR_NAME=MericCailletaudBCCFiniteStrainSingleCrystalViscoPlasticity \
-  compare bcc replay.py bcc_timeline.json bcc_mtest.dat 1e-7 || rc=1
-GENERIC_LIB=$hcp_lib BEHAVIOUR_NAME=MericCailletaudHCPFiniteStrainSingleCrystalViscoPlasticity \
-  compare hcp replay.py hcp_timeline.json hcp_mtest.dat 1e-8 || rc=1
-GENERIC_LIB=$huang_lib BEHAVIOUR_NAME=HuangFiniteStrainSingleCrystalViscoPlasticity \
-  compare huang replay.py huang_timeline.json huang_mtest.dat 1e-2 || rc=1
+# all rows replay through replay.py (BEHAVIOUR_NAME-driven), the same
+# code path for every law
+while IFS='|' read -r name beh cls tl dat tol; do
+  GENERIC_LIB="$(cd "wk_$name" && pwd)/src/libBehaviour.so" \
+    BEHAVIOUR_NAME="$cls" \
+    compare "$name" replay.py "$tl" "$dat" "$tol" || rc=1
+done < <(replay_rows)
 exit $rc
