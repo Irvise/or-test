@@ -222,6 +222,12 @@ Metric conventions (the contract the baseline depends on):
   silently corrupts the ramp
 - decks use ONE `/IMPDISP` per direction on distinct node groups (two
   IMPDISP cards on the same group are fragile)
+- every imposed-displacement node must ALSO be BC-fixed (add the top
+  nodes to the fixed group). Free-top + /IMPDISP decks blow up shortly
+  after yield onset (K-ENERGY explosion), the /DT/NODA/CST mass scaling
+  tames the blow-up and the run "recovers" into a plausible-looking but
+  bogus state (stresses scatter +-16% with the recovery path). The
+  crystal family decks were hit by this; fixed 2026-09
 - `Ismstr` in `/PROP/SOLID` selects the element strain formulation and
   MUST match the law family: strain-based laws are validated for
   `Ismstr=1` (cleanest) and work under the default `Ismstr=4` and

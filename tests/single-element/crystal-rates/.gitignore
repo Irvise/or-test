@@ -1,0 +1,11 @@
+run_*.log
+*.rst
+*.out
+*A[0-9][0-9][0-9]
+*T01
+engine.log
+starter.log
+build.log
+include
+src
+libraduser*
