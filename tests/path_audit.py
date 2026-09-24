@@ -74,10 +74,11 @@ def audit_file(path):
     return hits
 
 
-def main():
+def audit_root(root):
+    """Scan the tree under root; return the list of (path, ref) stale hits."""
     bad = []
     scanned = 0
-    for dirpath, dirnames, filenames in os.walk(ROOT):
+    for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in SKIP]
         for fn in filenames:
             if not fn.endswith(EXTS):
@@ -85,6 +86,64 @@ def main():
             p = os.path.join(dirpath, fn)
             scanned += 1
             bad += audit_file(p)
+    return bad, scanned
+
+
+def selftest():
+    """Build a synthetic tree with known verdicts and check them."""
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="path_audit_selftest_")
+    try:
+        # resource layout: behaviours/ at two depths, tools/ missing
+        os.makedirs(os.path.join(tmp, "behaviours"))
+        open(os.path.join(tmp, "behaviours", "SoundSpBase.mfront"), "w").close()
+        open(os.path.join(tmp, "behaviours", "Real.mfront"), "w").close()
+        open(os.path.join(tmp, "run_test.sh"), "w").close()
+
+        # fixtures assembled via %-formatting so this file's own source
+        # never matches the audit patterns it tests for
+        cases = [
+            # good: resolves
+            ('R="$HERE/%srun_test.sh"\n' % "../", 0),
+            # good: parameterised tail, prefix match exists
+            ('R="$HERE/%sbehaviours/SoundSp${v^}.mfront"\n' % "../", 0),
+            # stale: no such behaviour, no prefix match either
+            ('R="$HERE/%sbehaviours/MissingThing.mfront"\n' % "../", 1),
+            # stale: tools/ subtree does not exist at all
+            ('R="$HERE/%stools/nope/helper.sh"\n' % "../", 1),
+            # stale: python-side join chain pointing at nothing
+            (
+                'B = os.path.join(HERE, ' + '"..", "..", "behaviours", '
+                + '"gone.mfront")\n',
+                1,
+            ),
+        ]
+        n_bad_expect = 0
+        for i, (body, want) in enumerate(cases):
+            n_bad_expect += want
+            sub = os.path.join(tmp, f"case{i}")
+            os.makedirs(sub)
+            with open(os.path.join(sub, "run.sh"), "w") as fh:
+                fh.write(body)
+        bad, scanned = audit_root(tmp)
+        # only the six run.sh scripts count
+        if len(bad) != n_bad_expect:
+            print(f"SELFTEST FAILED: expected {n_bad_expect} stale hits, "
+                  f"got {len(bad)}: {bad}")
+            return 1
+        print("PATH AUDIT SELFTEST PASSED "
+              f"({len(cases)} synthetic scripts, {n_bad_expect} stale)")
+        return 0
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def main():
+    if "--selftest" in sys.argv:
+        return selftest()
+    root = os.path.dirname(os.path.abspath(__file__))
+    bad, scanned = audit_root(root)
     print(f"scanned {scanned} scripts")
     if not bad:
         print("PATH AUDIT PASSED (all shared-resource references resolve)")
