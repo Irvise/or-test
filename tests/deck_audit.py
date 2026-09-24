@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
 """Deck audit: enforce the crystal single-element BC rule (see tests/README).
 
-Bug class (2026-09): crystal single-element decks that drive /IMPDISP on
-nodes carrying NO boundary condition blow up shortly after yield onset;
-the /DT/NODA/CST mass scaling tames the blow-up and the run "recovers"
-into a plausible-looking but bogus state (stresses scatter +-16% with
-the recovery path, baselines silently poisoned). Fully BC-fixing the
-driven group (uniaxial-strain kinematics) is the verified-stable style.
+Bug class (2026-09): crystal single-element decks that drive /IMPDISP
+on nodes carrying NO boundary condition blow up shortly after yield
+onset; the /DT/NODA/CST mass scaling tames the blow-up and the run
+"recovers" into a plausible-looking but bogus state (stresses scatter
++-16% with the recovery path, baselines silently poisoned).
 
-Scope note: the free-driven-face style is fine elsewhere (multi-element
-dogbone decks run stably with laterally-fixed or even free grips), so
-this check is deliberately scoped to single-element decks with a
-crystal user law (1 BRICK element + MFront_crystal). Widening it to all
-decks would false-flag ~35 legitimate decks.
+Rule (for crystal single-element decks: 1 BRICK + MFront_crystal law):
+every node driven by /IMPDISP must carry at least one /BCS translation
+constraint. The fully-fixed style (111, uniaxial-strain kinematics) is
+the suite convention for the fast-rate tied-slip decks; the
+laterally-fixed style is proven clean for the slow relax decks. What
+poisons runs is the FREE driven face (zero constraints) — exactly what
+this audit catches.
+
+Scope note: the free-driven-face style is fine for multi-element decks
+(dogbones run stably), so the check is deliberately scoped; widening it
+to all decks would false-flag ~35 legitimate decks.
 
 If a future deck legitimately needs a free driven group, add its path
 to EXEMPT below with a comment explaining why.
@@ -105,13 +110,13 @@ def audit_deck(path):
         return []
     groups = parse_groups(src)
     fixed = parse_fixed(src, groups)
-    fully_fixed = fixed[0] & fixed[1] & fixed[2]
+    any_fixed = fixed[0] | fixed[1] | fixed[2]
     bad = []
     for gid in sorted(set(imp_ids)):
         members = groups.get(gid, set())
         if not members:
             continue
-        free = members - fully_fixed
+        free = members - any_fixed
         if free:
             bad.append((gid, len(free)))
     return bad
