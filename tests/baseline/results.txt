@@ -2,6 +2,7 @@ kin cycles=11144 energy=47110.0 stress=-55.0155,3.15408e-19,-3.06219e-18,3.15408
 law44-shear cycles=695 energy=577200.0 stress=12480.4,0,0,0,12227.8,467.884,0,467.884,12227.8
 law2-jc cycles=695 energy=20770000.0 stress=87556.7,0,0,0,87389.7,414.321,0,414.321,87964.2
 maxwell cycles=12 energy=0.0 stress=-3.1121,0,0,0,-3.1121,0,0,0,10.011
+temperature cycles=695 energy=10960000.0 stress=19889.2,0,0,0,8523.4,42115.4,0,42115.4,8523.4
 nan-probe abort-ok
 extreme-x300 cycles=695 energy=0.3649E+09 mdiff=1.92e-01
 extreme-xA5 cycles=695 energy=0.2077E+08 mdiff=0.00e+00

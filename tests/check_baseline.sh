@@ -16,10 +16,13 @@
 # Tolerances:
 #   cycles: exact
 #   energy / stress: 1e-4 relative (values are 4-6 significant digits)
-#   extreme-case mdiff (mfront-vs-native): 10% relative — the law-level
+#   extreme-case mdiff (mfront-vs-native): 10.0 absolute percentage
+#   points (NOT percent-relative — see the unit note; the law-level
 #   differences vs native (CowperSymonds rate-factor treatment, volumetric
 #   formulation at large strain) dominate; the baseline guards against
 #   DRIFT of these numbers, not against the native gap itself.
+#   dispatch is deliberately NOT baselined: its line is not a metric
+#   line and its gate (>20% apart) is enforced in run_metric.sh.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 BASE="$HERE/baseline/results.txt"
@@ -69,7 +72,7 @@ if [ "$UPDATE" = 1 ]; then
     exit 0
   fi
   rm -f "$BASE"
-  for c in kin law44-shear law2-jc maxwell nan-probe crystal ortho-law multi-material dispatch extreme-x300 extreme-xA5 \
+  for c in kin law44-shear law2-jc maxwell nan-probe temperature crystal ortho-law multi-material extreme-x300 extreme-xA5 \
            extreme-xA10 extreme-xA20 extreme-s200 extreme-x50ts extreme-s60ts \
            extreme-x300ts extreme-s200ts extreme-x50c extreme-x90c extreme-x50cs \
            crystal-schmid-fcc crystal-bcc defstr-mfront ogden-fs; do
@@ -108,8 +111,8 @@ def parse(line):
     return d
 old, new = parse(sys.argv[1]), parse(sys.argv[2])
 tol_e, tol_m = float(sys.argv[3]), float(sys.argv[4])
-if 'abort-ok' in old or 'abort-ok' in new:
-    print('ok' if old.get('status') == new.get('status') or ('abort-ok' in new and 'abort-ok' in line) else 'DIFF')
+if 'abort-ok' in old.get('cycles', '') or 'abort-ok' in new.get('cycles', '') or 'abort-ok' in sys.argv[1] or 'abort-ok' in sys.argv[2]:
+    print('ok' if ('abort-ok' in sys.argv[1] and 'abort-ok' in sys.argv[2]) else 'DIFF')
     sys.exit()
 if old.get('cycles') != new.get('cycles'):
     print('DIFF'); sys.exit()
