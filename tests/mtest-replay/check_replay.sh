@@ -47,15 +47,22 @@ compare() {  # name, replay-script, timeline, output-file, tolerance
   [ "${rc%% *}" = "PASS" ]
 }
 
-# build the generic libraries (one wk_<name> per table row)
+# build the generic libraries (one wk_<name> per table row); a failed
+# build does not abort the check — the row is skipped with a message
+# so one broken law cannot hide the others' verdicts
+failed_builds=""
 while IFS='|' read -r name beh _cls _tl _dat _tol; do
-  build_generic "$name" "$beh" || exit 1
+  build_generic "$name" "$beh" || { failed_builds="$failed_builds $name"; }
 done < <(replay_rows)
 
 rc=0
 # all rows replay through replay.py (BEHAVIOUR_NAME-driven), the same
 # code path for every law
 while IFS='|' read -r name beh cls tl dat tol; do
+  case " $failed_builds " in
+    *" $name "*)
+      echo "$name SKIP (generic build failed)"; rc=1; continue ;;
+  esac
   GENERIC_LIB="$(cd "wk_$name" && pwd)/src/libBehaviour.so" \
     BEHAVIOUR_NAME="$cls" \
     compare "$name" replay.py "$tl" "$dat" "$tol" || rc=1

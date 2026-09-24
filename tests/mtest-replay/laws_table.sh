@@ -5,11 +5,17 @@
 #           |mtest output dat|relative tolerance
 # The tolerance is the SAME number wherever the law is replayed (the
 # former check_replay/replay_rates split had two sources of truth).
+# The *Generic law copies strip the @Interface OpenRadioss line so the
+# generic-interface replay build does not pull the solver Fortran stubs.
+# PENDING: GeneralizedMaxwell — its generic build declares a law-specific
+# vector of required material properties (ViscoelasticBulkModulus[i]...)
+# the generic replay cannot supply; needs per-law property injection.
 replay_rows() {
   cat <<'TABLE'
 crystal|MericCailletaudSingleCrystal.mfront|MericCailletaudFiniteStrainSingleCrystalViscoPlasticity|radioss_timeline_hp.json|mtest_out_hp.dat|1e-8
 olh|OrthotropicLinearHardeningOpenRadioss.mfront|OrthotropicLinearHardeningPlasticity|olh_timeline.json|olh_mtest.dat|1e-8
 bcc|MericCailletaudBCCSingleCrystal.mfront|MericCailletaudBCCFiniteStrainSingleCrystalViscoPlasticity|bcc_timeline.json|bcc_mtest.dat|1e-7
+damage|IsotropicDamageHookeORGeneric.mfront|IsotropicDamageHookeOR|damage_timeline.json|damage_mtest.dat|1e-8
 hcp|MericCailletaudHCPSingleCrystal.mfront|MericCailletaudHCPFiniteStrainSingleCrystalViscoPlasticity|hcp_timeline.json|hcp_mtest.dat|1e-8
 huang|HuangSingleCrystal.mfront|HuangFiniteStrainSingleCrystalViscoPlasticity|huang_timeline.json|huang_mtest.dat|1e-2
 TABLE
@@ -27,3 +33,4 @@ row_class() {  # name
 row_tol() {  # name
   replay_rows | awk -F'|' -v n="$1" '$1 == n { print $6 }'
 }
+
