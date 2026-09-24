@@ -94,6 +94,105 @@ def brick_count(src):
     return n
 
 
+def parse_functs(lines):
+    """Map /FUNCT id -> (x_end, holds) for the displacement functs.
+
+    holds is True when the funct's last two points share the same Y
+    (a ramp followed by a hold)."""
+    functs = {}
+    i = 0
+    while i < len(lines):
+        if lines[i].startswith("/FUNCT/"):
+            fid = int(lines[i].split("/")[2].split("_")[0])
+            pts = []
+            j = i + 1
+            while j < len(lines) and not lines[j].startswith("/"):
+                t = lines[j].strip()
+                if (t and not t.startswith("#")
+                        and len(t.split()) == 2):
+                    try:
+                        pts.append([float(x) for x in t.split()])
+                    except ValueError:
+                        pass
+                j += 1
+            if pts:
+                holds = len(pts) > 1 and \
+                    abs(pts[-1][1] - pts[-2][1]) < 1e-30
+                functs[fid] = (pts[-1][0], holds)
+            i = j
+        else:
+            i += 1
+    return functs
+
+
+def parse_impdisp_functs(lines):
+    """Funct ids referenced by /IMPDISP cards (the Ifunct column)."""
+    out = []
+    for i, line in enumerate(lines):
+        if not line.startswith("/IMPDISP"):
+            continue
+        for j in range(i + 1, min(i + 9, len(lines))):
+            t = lines[j].strip()
+            if not t or t.startswith("#"):
+                continue
+            if t.startswith("/"):
+                break
+            parts = t.split()
+            if len(parts) >= 6 and parts[1].isalpha() and parts[0].isdigit():
+                out.append(int(parts[0]))
+                break
+    return out
+
+
+def parse_engine_tstop(engine_path):
+    """Tstop of the /RUN card in an engine deck (the line after /RUN)."""
+    try:
+        lines = open(engine_path, errors="ignore").read().splitlines()
+    except OSError:
+        return None
+    for i, line in enumerate(lines):
+        if line.startswith("/RUN"):
+            for j in range(i + 1, min(i + 4, len(lines))):
+                t = lines[j].strip()
+                if t and not t.startswith("#"):
+                    try:
+                        return float(t)
+                    except ValueError:
+                        return None
+    return None
+
+
+def audit_tstop(path, violations):
+    """Tstop-vs-FUNCT consistency: the engine's Tstop must cover the
+    referenced displacement functs exactly (a pure ramp) or at least
+    (a ramp+hold). A shorter Tstop truncates the ramp; a longer Tstop
+    on a pure ramp silently halves the delivered strain rate (the
+    crystal-rates r1e2/r2e2 bug class)."""
+    engine = path.replace("_0000.rad", "_0001.rad")
+    if not os.path.exists(engine):
+        return
+    tstop = parse_engine_tstop(engine)
+    if tstop is None:
+        return
+    lines = open(path, errors="ignore").read().splitlines()
+    functs = parse_functs(lines)
+    for fid in parse_impdisp_functs(lines):
+        if fid not in functs:
+            continue
+        x_end, holds = functs[fid]
+        if holds:
+            if tstop + 1e-12 < x_end:
+                violations.append(
+                    f"Tstop {tstop:g} truncates the ramp+hold funct "
+                    f"{fid} (ends at {x_end:g})")
+        else:
+            if abs(tstop - x_end) > 1e-3 * max(abs(x_end), 1e-30):
+                violations.append(
+                    f"Tstop {tstop:g} != ramp funct {fid} end {x_end:g} "
+                    "(a pure ramp must be delivered exactly; a longer "
+                    "Tstop silently changes the strain rate)")
+
+
 def audit_deck(path):
     """Return a list of (group_id, unconstrained_count) violations."""
     with open(path, errors="ignore") as fh:
@@ -137,9 +236,16 @@ def main():
     n_bad = 0
     for deck in decks:
         bad = audit_deck(deck)
+        # Tstop-vs-FUNCT consistency (crystal single-element decks and
+        # any deck pair sharing the same audit rules)
+        tbad = []
+        audit_tstop(deck, tbad)
         if bad:
             n_bad += 1
             print(f"{deck}: driven group(s) not fully BC-fixed: {bad}")
+        for v in tbad:
+            n_bad += 1
+            print(f"{deck}: {v}")
     print(f"--- deck audit: {len(decks)} deck(s) checked, {n_bad} violation(s)")
     return 1 if n_bad else 0
 
