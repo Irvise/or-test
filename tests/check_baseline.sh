@@ -3,9 +3,15 @@
 # metrics against baseline/results.txt.
 #
 # Usage:
-#   ./check_baseline.sh            # check (exit non-zero on drift)
-#   ./check_baseline.sh --update   # regenerate the baseline after INTENDED
-#                                  # behaviour/interface changes
+#   ./check_baseline.sh                  # check (exit non-zero on drift)
+#   ./check_baseline.sh --update         # regenerate the baseline after INTENDED
+#                                        # behaviour/interface changes
+#   ./check_baseline.sh --cases a,b      # check only the listed cases
+#   ./check_baseline.sh --update --cases a,b
+#                                        # re-run only the listed cases and
+#                                        # replace their baseline lines in place
+#                                        # (avoids a full regeneration after an
+#                                        # intended change to a few cases)
 #
 # Tolerances:
 #   cycles: exact
@@ -20,7 +26,48 @@ BASE="$HERE/baseline/results.txt"
 TOL_E=1e-4
 TOL_MDIFF=10.0   # percent
 
-if [ "${1:-}" = "--update" ]; then
+# optional --cases LIST filter (comma-separated case names)
+CASES=""
+UPDATE=0
+for a in "$@"; do
+  case "$a" in
+    --update) UPDATE=1 ;;
+    --cases)  : ;;
+    --cases=*) CASES="${a#--cases=}" ;;
+    *) if [ -z "$CASES" ] || [ "$prev" = "--cases" ]; then CASES="$a"; fi ;;
+  esac
+  prev="$a"
+done
+
+# case -> timeout (the slow geometry cases need more)
+timeout_for() {
+  case "$1" in
+    dogbone-fcc|dogbone-fcc111|polycrystal|hexbar-001|hexbar-111|huangbar-001|huangbar-111|hcpbar-001|hcpbar-111) echo 2400 ;;
+    *) echo 280 ;;
+  esac
+}
+
+if [ "$UPDATE" = 1 ]; then
+  if [ -n "$CASES" ]; then
+    # targeted regeneration: replace the listed cases' lines in place
+    TMP="$BASE.tmp"
+    : > "$TMP"
+    while read -r line; do
+      case=$(echo "$line" | awk '{print $1}')
+      keep=1
+      for c in $(echo "$CASES" | tr ',' ' '); do
+        [ "$case" = "$c" ] && keep=0
+      done
+      if [ $keep = 1 ]; then
+        echo "$line" >> "$TMP"
+      else
+        timeout "$(timeout_for "$case")" "$HERE/run_metric.sh" "$case" >> "$TMP"
+      fi
+    done < "$BASE"
+    mv "$TMP" "$BASE"
+    echo "baseline updated (cases: $CASES)"
+    exit 0
+  fi
   rm -f "$BASE"
   for c in kin law44-shear law2-jc maxwell nan-probe crystal ortho-law multi-material dispatch extreme-x300 extreme-xA5 \
            extreme-xA10 extreme-xA20 extreme-s200 extreme-x50ts extreme-s60ts \
@@ -41,6 +88,13 @@ fi
 fails=0
 while read -r line; do
   case=$(echo "$line" | awk '{print $1}')
+  if [ -n "$CASES" ]; then
+    skip=1
+    for c in $(echo "$CASES" | tr ',' ' '); do
+      [ "$case" = "$c" ] && skip=0
+    done
+    [ $skip = 1 ] && continue
+  fi
   new=$("$HERE/run_metric.sh" "$case")
   echo "$new"
   ok=$(python3 - "$line" "$new" "$TOL_E" "$TOL_MDIFF" <<'PY'
