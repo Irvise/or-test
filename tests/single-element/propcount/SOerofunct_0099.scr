@@ -1,0 +1,5 @@
+  ** ERROR : could not read           40  material property values from the /MAT/USER01 card
+     Provide           40  numeric values (one per line, or separated by
+     blanks) after the density line.
+     Expected properties (in order):
+       - q

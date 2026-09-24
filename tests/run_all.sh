@@ -88,6 +88,12 @@ rc=$?
 record divergence-probe $rc
 [ $rc -ne 0 ] && echo "$out" | tail -3
 
+# property-count stress test: 40 properties crossing the READ boundary
+out=$(cd "$HERE/single-element/propcount" && timeout 600 ./run.sh 2>&1)
+rc=$?
+record propcount $rc
+[ $rc -ne 0 ] && echo "$out" | tail -3
+
 # geometry-modelled cases (Gmsh mesh / Python RVE); slower
 if [ "${FULL:-0}" = "1" ]; then
   out=$(cd "$HERE/crystal/dogbone-fcc" && timeout 2400 ./run.sh 2>&1)

@@ -1,0 +1,33 @@
+@DSL Default;
+@Behaviour ManyProps;
+@Author irvise;
+@Date 2026;
+@Interface OpenRadioss;
+@ModellingHypothesis Tridimensional;
+@Description {"Property-count stress test: 40 material properties delivered as one array; the deck provides the values 1..40; the integrator computes the index-weighted sum (22140 for the ordered deck) and scales the isotropic elastic stress by s/sref. Any ordering or line-boundary corruption of the property READ changes the sum and the response - the gate checks the analytic stress. 40 values cross the ~80-character list-directed READ line boundary many times."};
+
+@StateVariable StrainStensor eel;
+eel.setGlossaryName("ElasticStrain");
+
+@Parameter real young = 205000.;
+young.setGlossaryName("YoungModulus");
+@Parameter real nu = 0.3;
+nu.setGlossaryName("PoissonRatio");
+@Parameter real sref = 22140.;
+
+@MaterialProperty real q[40];
+
+@Integrator{
+  eel += deto;
+  real s = 0.;
+  for (unsigned short i = 0; i != 40; ++i) {
+    s += q[i] * real(i + 1);
+  }
+  const auto f = s / sref;
+  const auto lambda = young * nu / ((1 + nu) * (1 - 2 * nu));
+  const auto mu = young / (2 * (1 + nu));
+  sig = f * (lambda * trace(eel) * Stensor::Id() + 2 * mu * eel);
+  if (computeTangentOperator_) {
+    Dt = f * (lambda * Stensor4::IxI() + 2 * mu * Stensor4::Id());
+  }
+}
