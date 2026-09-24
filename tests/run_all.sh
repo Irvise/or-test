@@ -120,6 +120,12 @@ record damage-cyclic $rc
 
 # geometry-modelled cases (Gmsh mesh / Python RVE); slower
 if [ "${FULL:-0}" = "1" ]; then
+  # MTest replay of the rate-sweep extremes (crystal-rates physics gate)
+  out=$(timeout 3000 "$HERE/mtest-replay/replay_rates.sh" 2>&1)
+  rc=$?
+  record rates-replay $rc
+  [ $rc -ne 0 ] && echo "$out" | tail -3
+
   out=$(cd "$HERE/crystal/dogbone-fcc" && timeout 2400 ./run.sh 2>&1)
   rc=$?
   record dogbone-fcc $rc
