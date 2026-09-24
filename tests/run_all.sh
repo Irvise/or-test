@@ -17,6 +17,12 @@ record() {  # name, rc
   printf "%-18s %s\n" "$1" "${STATUS[$1]}"
 }
 
+# --- deck audit: driven-group BC rule (crystal single-element decks) ------
+out=$(/usr/bin/python3 "$HERE/deck_audit.py" 2>&1)
+rc=$?
+record deck-audit $rc
+[ $rc -ne 0 ] && echo "$out" | grep -v "^--- deck audit" | tail -5
+
 # --- single-element families + extreme pairs (metrics) -------------------
 for c in kin law44-shear law2-jc maxwell nan-probe temperature crystal ortho-law multi-material dispatch extreme-xA5 \
          extreme-s200 extreme-x50cs; do
