@@ -100,6 +100,12 @@ rc=$?
 record soundsp $rc
 [ $rc -ne 0 ] && echo "$out" | tail -3
 
+# combined glossary wiring: all four failure channels in one law
+out=$(cd "$HERE/single-element/glossary-wiring" && timeout 600 ./run.sh 2>&1)
+rc=$?
+record glossary-wiring $rc
+[ $rc -ne 0 ] && echo "$out" | tail -3
+
 # geometry-modelled cases (Gmsh mesh / Python RVE); slower
 if [ "${FULL:-0}" = "1" ]; then
   out=$(cd "$HERE/crystal/dogbone-fcc" && timeout 2400 ./run.sh 2>&1)

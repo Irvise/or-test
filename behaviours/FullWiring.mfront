@@ -1,0 +1,78 @@
+@DSL Implicit;
+@Behaviour FullWiring;
+@Author irvise;
+@Date 2026;
+@Interface OpenRadioss;
+@ModellingHypothesis Tridimensional;
+@Description {"Combined glossary-wiring stress test: ONE law wiring ALL FOUR failure channels simultaneously - p (EquivalentPlasticStrain, feeds USERBUF DPLA), Broken (non-zero deletes the element), Damage (reaches 1 deletes the element) and YieldStress (copied to the engine SIGY for HEPH). von Mises plasticity with linear hardening driven by the updated yield stress sy = A + H*p; Damage ramps linearly to 1 at p = pdam; Broken latches at p > pbrk. The deck drives p past both thresholds: the element must delete via the FIRST route that fires (Broken at pbrk = 0.025 before Damage at pdam = 0.03), and /FAIL/JOHNSON (D = 0.02) consumes the DPLA channel concurrently. Gate: the deletion happens at the analytically expected strain and the stress history matches the hardening law."};
+
+@Epsilon 1.e-12;
+@Theta 1;
+
+@Brick StandardElasticity;
+
+@ElasticMaterialProperties {205000., 0.3};
+
+@Parameter stress A = 270.;
+@Parameter real H = 20000.;
+@Parameter strain pdam = 0.03;
+@Parameter strain pbrk = 0.025;
+
+@StateVariable strain p;
+p.setGlossaryName("EquivalentPlasticStrain");
+
+@StateVariable stress sy;
+sy.setGlossaryName("YieldStress");
+
+@StateVariable real dmg;
+dmg.setGlossaryName("Damage");
+
+@StateVariable real brk;
+brk.setGlossaryName("Broken");
+
+@LocalVariable real Fel;
+@LocalVariable bool b;
+
+@InitLocalVariables{
+  const auto sigel = computeElasticPrediction();
+  Fel = sigmaeq(sigel);
+  // PLASTIC-LOADING ACTIVATION, frozen for the whole Newton (the
+  // trial state must exceed the yield). Without this gate an
+  // always-assembled residual at an ELASTIC state converges to a
+  // negative p (the shifted integration p = (seq-A)/H) which - with
+  // linear hardening - collapses the yield stress to zero (measured:
+  // sig = 0 from the first cycle).
+  b = Fel > sy;
+}
+
+@Integrator{
+  if (Fel <= 0) {
+    return true;
+  }
+  if (!b) {
+    // elastic step: the default residual (deel = deto) holds
+    return true;
+  }
+  // flow direction
+  const auto seq = sigmaeq(sig);
+  const auto iseq = 1 / max(real(1.e-13 * 205000.), seq);
+  const auto n_ = eval(3 * deviator(sig) * (iseq / 2));
+  // yield: the UPDATED yield stress (sy = A + H p)
+  const auto rp = A + H * (p + theta * dp);
+  // implicit system (JohnsonCook_s pattern, normalized by E)
+  fp        = (seq - rp) / 205000.;
+  dfp_ddeel = 2 * (mu / 205000.) * theta * n_;
+  dfp_ddp   = -theta * H / 205000.;
+  feel      += dp * n_;
+  dfeel_ddeel += 2 * mu * theta * dp * (Stensor4::M() - (n_ ^ n_)) * iseq;
+  dfeel_ddp = n_;
+}
+
+@UpdateAuxiliaryStateVariables{
+  // update the wired channels at end of integration
+  sy  = A + H * p;              // SIGY channel
+  dmg = min(1., max(0., p / pdam));  // Damage: reaches 1 at pdam
+  if (p > pbrk) {               // Broken: latches at pbrk (fires FIRST)
+    brk = 1;
+  }
+}
