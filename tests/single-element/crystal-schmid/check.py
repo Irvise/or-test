@@ -16,7 +16,9 @@ cases gate on what they CAN validate:
      are duals with identical Schmid factors and the same parameters —
      FCC vs BCC agree on every axis (<= 12%)
   2. [001] uniaxiality: the only kinematically clean case — the
-     transverse stress stays below 5% of the axial stress (all lattices)
+     shear traction on the pull plane stays below 5% of the axial
+     stress (all lattices; the decks are uniaxial-strain, so the
+     transverse normal stress is the expected confinement, not an error)
   3. all runs terminate normally with equal cycle counts per axis
      (identical dt trajectory)
   4. HCP and Huang complete cleanly at [001]: their [001] flow stress

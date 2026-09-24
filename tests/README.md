@@ -90,12 +90,14 @@ single-element/           single 8-node brick cases (fast, diagnostic)
   crystal/            Meric-Cailletaud FCC single crystal (finite-strain
                       brick), Ismstr=10 (mfront only)
   crystal-schmid/     single-brick crystal suite {fcc,bcc} x [001]/[011]/
-                      [111] (gen_decks.py; run_all_schmid.sh + check.py)
+                      [111] (gen_decks.py; run_all_schmid.sh + check.py);
+                      uniaxial-strain decks (all nodes BC-fixed)
   crystal-restart/    true /RERUN mid-run continuation vs single-shot
                       (run_restart.sh; deck-name run-number mechanics)
   crystal-robust/     crystal threads determinism (run_threads.sh)
   crystal-relax/      viscoplastic relaxation: ramp+hold, n=10/30 pair
-                      (run.sh/check.py; lateral-confinement findings)
+                      (run.sh/check.py; lateral-confinement findings);
+                      uniaxial-strain decks (all nodes BC-fixed)
   ismstr4-investigation/  Ismstr=4 user-law degradation root cause
                       (instrumented reproduction + engine source trace)
 

@@ -31,8 +31,9 @@ fixed_bottom
 #  Tra rot   skew_ID  grnod_ID
    111 111         0        11
 /GRNOD/NODE/11
-bottom
+all_nodes
          1         2         3         4
+         5         6         7         8
 
 /PART/1
 fcc_001
