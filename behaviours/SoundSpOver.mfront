@@ -1,0 +1,26 @@
+@DSL Default;
+@Behaviour SoundSpOver;
+@Author irvise;
+@Date 2026;
+@Interface OpenRadioss;
+@ModellingHypothesis Tridimensional;
+@Description {"Sound-speed probe: isotropic elasticity with a SpeedOfSound override (2x the analytic E-based value)"};
+
+@Parameter real young = 70000.;
+young.setGlossaryName("YoungModulus");
+@Parameter real nu = 0.0;
+nu.setGlossaryName("PoissonRatio");
+@StateVariable StrainStensor eel;
+eel.setGlossaryName("ElasticStrain");
+
+@SpeedOfSound{
+  // 2x the analytic E-based value (nu=0: v = sqrt(E/rho))
+  v_sound = 2 * sqrt(young / 7.8e-9);
+}
+
+@Integrator{
+  eel += deto;
+  const auto lambda = young * nu / ((1 + nu) * (1 - 2 * nu));
+  const auto mu = young / (2 * (1 + nu));
+  sig = lambda * trace(eel) * Stensor::Id() + 2 * mu * eel;
+}

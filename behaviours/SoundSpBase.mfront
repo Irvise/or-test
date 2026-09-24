@@ -1,0 +1,21 @@
+@DSL Default;
+@Behaviour SoundSpBase;
+@Author irvise;
+@Date 2026;
+@Interface OpenRadioss;
+@ModellingHypothesis Tridimensional;
+@Description {"Sound-speed probe: isotropic elasticity (interface-computed sound speed)"};
+
+@Parameter real young = 70000.;
+young.setGlossaryName("YoungModulus");
+@Parameter real nu = 0.0;
+nu.setGlossaryName("PoissonRatio");
+@StateVariable StrainStensor eel;
+eel.setGlossaryName("ElasticStrain");
+
+@Integrator{
+  eel += deto;
+  const auto lambda = young * nu / ((1 + nu) * (1 - 2 * nu));
+  const auto mu = young / (2 * (1 + nu));
+  sig = lambda * trace(eel) * Stensor::Id() + 2 * mu * eel;
+}
