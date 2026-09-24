@@ -23,7 +23,7 @@ E = 205000.0
 
 
 def main():
-    anims = sorted(glob.glob("propcountA0??"))
+    anims = sorted(glob.glob("propcountA[0-9][0-9][0-9]"))
     if not anims:
         print("NO FRAMES")
         return 1

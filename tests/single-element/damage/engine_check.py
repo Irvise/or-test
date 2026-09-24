@@ -49,7 +49,7 @@ def parse(a):
 def main():
     parsed = []
     deleted = False
-    for a in sorted(glob.glob("dmgA0??")):
+    for a in sorted(glob.glob("dmgA[0-9][0-9][0-9]")):
         r = parse(a)
         if r is None:
             deleted = True

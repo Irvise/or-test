@@ -26,7 +26,7 @@ TOL = 6.0  # percent (dt-growth quantization allowance)
 
 
 def frames():
-    for a in sorted(glob.glob("glwireA0??")):
+    for a in sorted(glob.glob("glwireA[0-9][0-9][0-9]")):
         out = subprocess.run([ANIM_TO_VTK, a], capture_output=True,
                              timeout=120).stdout.decode()
         lines = out.splitlines()

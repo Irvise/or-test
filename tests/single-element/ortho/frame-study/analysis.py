@@ -91,7 +91,7 @@ print("  TRUE:  ", np.round(K @ V6(TR), 1))
 print("law out :", np.round(sigK, 1))
 
 # 5. native ground truth
-anim = sorted(glob.glob(os.path.join(HERE, "nat12A0??")))[-1]
+anim = sorted(glob.glob(os.path.join(HERE, "nat12A[0-9][0-9][0-9]")))[-1]
 out = subprocess.run(
     [os.environ.get("ANIM_TO_VTK",
                     os.environ.get("ANIM_TO_VTK", os.path.join(os.environ.get("OPENRADIOSS_PATH", "/home/fernando/Build/OpenRadioss"), "Tools", "exec", "anim_to_vtk_linux64_gf"))),

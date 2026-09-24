@@ -27,6 +27,12 @@ PAT_PY = re.compile(
 # hardcoded home-directory paths (portability bug class): any /home/<u>/
 # occurrence OUTSIDE an accepted env-fallback default is flagged.
 PAT_HOME = re.compile(r"/home/\w+/")
+# unanchored animation-frame globs (frame-truncation bug class): the
+# two-digit-question-mark pattern matches frames A001..A099 only — a
+# run producing >=100 frames has its last frame(s) silently excluded
+# from the gate (the crystal-rates anim-cleanup bug class). Use the
+# explicit A[0-9][0-9][0-9] form.
+PAT_FRAMERANGE = re.compile(r"A0\?\?")
 
 
 def home_hits(src):
@@ -92,6 +98,15 @@ def audit_file(path):
             hits.append((path, "join(HERE, ....., " + tail + ")"))
     for lineno, hit in home_hits(src):
         hits.append((path, f"hardcoded /home/ path (line {lineno}): {hit}"))
+    for i, line in enumerate(src.splitlines(), 1):
+        s = line.strip()
+        if s.startswith("#"):
+            continue
+        if PAT_FRAMERANGE.search(line):
+            hits.append((path, f"unanchored 2-digit frame glob "
+                               f"(line {i}) — matches frames A001..A099 "
+                               "only; use the explicit A[0-9][0-9][0-9] "
+                               "form"))
     # variable indirection: VAR=$HERE/... then $VAR/<shared-resource>
     var_dirs = {}
     for m in re.finditer(r"(\w+)=(\$HERE(?:/(?:\.\./))+)([\w.]*)", src):

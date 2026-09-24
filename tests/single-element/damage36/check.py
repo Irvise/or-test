@@ -71,7 +71,7 @@ def cell_gauge(a):
 
 
 def erosion_count(root):
-    a = sorted(glob.glob(root + "A0??"))[-1]
+    a = sorted(glob.glob(root + "A[0-9][0-9][0-9]"))[-1]
     out = subprocess.run([ANIM_TO_VTK, a], capture_output=True,
                          timeout=120).stdout.decode()
     i = out.find("EROSION_STATUS")

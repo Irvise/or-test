@@ -27,7 +27,7 @@ def main():
     # the documented value and the EROSION_STATUS scalars in the anim
     eroded = -1
     import glob
-    anims = sorted(glob.glob("erosionA0??"))
+    anims = sorted(glob.glob("erosionA[0-9][0-9][0-9]"))
     if anims:
         vtk = subprocess.run([os.environ.get(
             "ANIM_TO_VTK",

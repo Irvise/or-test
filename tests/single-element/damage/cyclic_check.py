@@ -24,7 +24,7 @@ PEAKS = ((0.25e-3, 0.006), (0.5e-3, 0.008), (0.75e-3, 0.010))
 
 
 def frames():
-    for a in sorted(glob.glob("dmgcycA0??")):
+    for a in sorted(glob.glob("dmgcycA[0-9][0-9][0-9]")):
         out = subprocess.run([ANIM_TO_VTK, a], capture_output=True,
                              timeout=120).stdout.decode()
         lines = out.splitlines()

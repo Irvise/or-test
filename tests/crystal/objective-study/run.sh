@@ -60,8 +60,8 @@ def frames(spec):
         out.append((t, vals))
     return out
 
-ref = frames(f"{here}/objsA0??")
-new = frames(f"{here}/leg/objs2A0??")
+ref = frames(f"{here}/objsA[0-9][0-9][0-9]")
+new = frames(f"{here}/leg/objs2A[0-9][0-9][0-9]")
 worst = 0.0
 for t, s in new:
     tr, sr = min(ref, key=lambda r: abs(r[0] - t))
