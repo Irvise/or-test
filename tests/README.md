@@ -27,11 +27,27 @@ differs.
 ```
 run_test.sh (repo root)   the 4-phase runner:
                           behaviour -> user library -> starter -> engine
-run_all.sh                pass/fail summary over the fast subset (~15 min)
-check_baseline.sh         golden-baseline regression check (--update to regenerate)
-run_metric.sh             one case -> one metrics line (used by the baseline)
+run_all.sh                pass/fail summary over the fast subset (~15-20 min);
+                          FULL=1 adds the 11 slow gates (see the script header)
+check_baseline.sh         golden-baseline regression check (--update to
+                          regenerate; --cases a,b for targeted verify/update)
+run_metric.sh             one case -> one metrics line (used by the baseline;
+                          run_all diffs every line against the baseline inline
+                          via baseline_diff.py)
+baseline_diff.py          one metric line vs baseline/results.txt (tolerances
+                          as in check_baseline.sh)
+deck_audit.py             static deck audit: driven-group BC rule (see below)
+path_audit.py             script path-reference audit (+ --selftest)
 tools/mfrontrun.py        THE shared analysis tool (see below)
 baseline/results.txt      golden values (cycles / energy / stress per case)
+
+ParaView visualization of any run:
+  /usr/bin/python3 tests/tools/mfrontrun.py vtk <test-dir> [<root> ...]
+  converts <root>A### animation files to <root>A###.vtk NEXT TO them
+  (legacy VTK, TIME/CYCLE field data). Open the file series in ParaView
+  (legacy VTK reader); .vtk is gitignored, so converted files stay
+  uncommitted. The crystal-rates series are pre-converted as the
+  flagship example.
 
 behaviours/               MFront behaviour files (shared across tests)
   ElasticTest.mfront                linear elasticity (small-strain regression)
@@ -66,12 +82,24 @@ single-element/           single 8-node brick cases (fast, diagnostic)
                       control (run_restart.sh)
   threads/            -nt 1 vs -nt 4 bit-identical check (run_threads.sh)
   nan-probe/          NaN stress -> clean abort check
+  temperature/        temperature channel: /MAT USER T vs the law's
+                      external state variable (energy must exceed 1e6)
+  propcount/          property-count stress test: many-parameter laws
+                      read correctly through the list-directed READ
+                      (propcount_check.py; final stress vs analytic)
+  soundsp/            @SpeedOfSound override: post-law dt ratio 2.00+-0.05
+                      (soundsp_check.py)
+  glossary-wiring/    all four data channels in one law: PLA/DMG/BROKEN/
+                      SIGY wiring + the Broken-route deletion
+                      (glossary_check.py)
+  divergence-probe/   sub-stepping exhaustion: expected abort with the
+                      DivergenceException diagnostic, no segfault
+  multi-material/     two laws in one library (@OpenRadiossMaterialNumber):
+                      multi/ the pair deck, dispatch/ the USER07-vs-USER12
+                      law-number dispatch gate (>20% apart)
   implicit-vs-rk/     implicit Newton vs RungeKutta on stiff
                       viscoplasticity (run.sh; the rk divergence is the
                       documented result - the gate asserts the pair)
-  erosion/            single-element erosion decks (mfront vs native pairs;
-                      STALE: the current JCRK has no Damage isv - the
-                      working gates are erosion-block + huang-erosion)
   erosion-block/      2x2x2 gmsh block: Damage isv -> OFF deletion, 3 of 8
                       elements erode mid-run (erosion_gate.py; FULL=1)
   defstr/             JCRK-vs-LAW2 pair under Ismstr=4 (mfront-side pin)
@@ -79,8 +107,9 @@ single-element/           single 8-node brick cases (fast, diagnostic)
                       average (22.5x error measured; the fix is in tfel)
   sigo-study/         old-stress (SIGO) channel consistency: incremental vs
                       total-strain ortho laws, 0.000% per-frame (run.sh)
-  objective-study/    objective frame-policy finite-strain coverage +
-                      restart pickup (crystal/objective-study)
+  ortho/              orthotropic suite: run_cmp.sh the mfront-vs-native
+                      pair, frame-study/ the frame-policy datapoint,
+                      sigo-study/ the SIGO channel study
   damage/             native MFront damage mechanism (IsotropicDamage
                       brick): MTest 3.9e-6 + engine softening/deletion
                       gates (run.sh; wired in the fast subset)
@@ -113,11 +142,25 @@ crystal/                  crystal-plasticity geometry tests (README inside)
   flow-study/         flow-stress investigation (B.5): the open point
                       RESOLVED — naive estimate omitted hardening
   mtest-orient/       law-side crystal-rotation check (MTest confined)
-  dogbone-fcc/        Gmsh tet10 dogbone, crystal [001] vs [111] through
-                      /PROP/TYPE6 + /SKEW/FIX: Schmid ratio 1.54 vs 1.5
-  polycrystal/        Python Voronoi RVE, 8 oriented grains (hexa),
-                      FCC + BCC laws in one library via
-                      @OpenRadiossMaterialNumber; per-grain TYPE6 skews
+  dogbone-hexa/       structured-hexa crystal bar (pure-Python mesh):
+                      fcc/hcp/huang/hexbar x [001]/[111] Schmid pairs
+                      (check.py)
+  huang-erosion/      crystal-law DPLA -> native /FAIL/JOHNSON channel:
+                      the erode deck deletes the element right after
+                      yield onset on a clean trajectory (run.sh; FULL=1)
+  objective-study/    objective frame-policy finite-strain coverage +
+                      restart pickup under /PROP/TYPE6 (run.sh; FULL=1)
+
+mtest-replay/             MTest replay validation: capture the engine's
+                          exact per-call law history (capture.sh +
+                          parse_debug.py, MFRONT_OR_DEBUG dumps), replay
+                          it through the generic-interface build and
+                          compare stress histories (check_replay.sh fast,
+                          replay_rates.sh the rate-sweep extremes; laws
+                          and tolerances in laws_table.sh)
+
+rubber-seal/              UNWIRED: Ogden law + seal geometry decks (no
+                          runner yet - candidate for a geometry test)
 
 dogbone/                  3D tensile sample (Gmsh meshes)
   tet4/               ~12k first-order tets (fast benchmark mesh)
