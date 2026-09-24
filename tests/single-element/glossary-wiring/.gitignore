@@ -1,6 +1,0 @@
-run.log
-*.rst
-*.out
-*A[0-9][0-9][0-9]
-engine.log
-starter.log

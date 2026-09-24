@@ -1,8 +1,0 @@
-run_*.log
-mtest_gate.log
-mtest_gate.res
-gen/
-dmgcyc_*
-run_cyc.log
-!dmgcyc_0000.rad
-!dmgcyc_0001.rad
