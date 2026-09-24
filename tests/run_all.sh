@@ -106,6 +106,12 @@ rc=$?
 record glossary-wiring $rc
 [ $rc -ne 0 ] && echo "$out" | tail -3
 
+# cyclic damage softening: sign reversals + analytic (1-d) response
+out=$(cd "$HERE/single-element/damage" && timeout 600 ./run_cyclic.sh 2>&1)
+rc=$?
+record damage-cyclic $rc
+[ $rc -ne 0 ] && echo "$out" | tail -3
+
 # geometry-modelled cases (Gmsh mesh / Python RVE); slower
 if [ "${FULL:-0}" = "1" ]; then
   out=$(cd "$HERE/crystal/dogbone-fcc" && timeout 2400 ./run.sh 2>&1)

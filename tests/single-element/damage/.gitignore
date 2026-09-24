@@ -2,3 +2,5 @@ run_*.log
 mtest_gate.log
 mtest_gate.res
 gen/
+dmgcyc_*
+run_cyc.log
