@@ -107,6 +107,19 @@ def audit_file(path):
                                f"(line {i}) — matches frames A001..A099 "
                                "only; use the explicit A[0-9][0-9][0-9] "
                                "form"))
+    # SUITE-depth check: a script at tests/<a>[/<b>]/f.sh sits
+    # (1 + depth) levels above the repo root; flag SUITE definitions
+    # whose '..' count does not match
+    rel = os.path.relpath(path, os.path.commonpath(
+        [path, os.path.join(path, *[os.pardir] * 6)])) if False else None
+    m = re.search(r'SUITE="\$\(cd [^"]*?((?:/\.\.)+) && pwd"\)', src)
+    if m and "/tests/" in path:
+        depth = path.split("/tests/")[1].count("/")
+        want = depth + 1
+        got = m.group(1).count("..")
+        if got != want:
+            hits.append((path, f"SUITE depth {got} != expected {want} "
+                               "for this directory level"))
     # variable indirection: VAR=$HERE/... then $VAR/<shared-resource>
     var_dirs = {}
     for m in re.finditer(r"(\w+)=(\$HERE(?:/(?:\.\./))+)([\w.]*)", src):

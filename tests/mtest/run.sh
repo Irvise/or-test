@@ -1,5 +1,5 @@
 #!/bin/bash
-SUITE="$(cd "$HERE/.." && pwd)"   # repo root
+SUITE="$(cd "$HERE/../.." && pwd)"   # repo root
 export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
 export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
 export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"

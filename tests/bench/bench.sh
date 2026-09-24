@@ -15,7 +15,7 @@ declare -A RES
 # run OMP_NUM_THREADS=8 ./bench.sh for the scaling row)
 export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-SUITE="$(cd "$HERE/.." && pwd)"   # repo root
+SUITE="$(cd "$HERE/../.." && pwd)"   # repo root
 export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
 export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
 export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
