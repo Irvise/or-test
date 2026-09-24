@@ -250,12 +250,17 @@ Metric conventions (the contract the baseline depends on):
   harmless under the fixed_all kinematics, i.e. the tied systems are not
   the trigger by themselves; (c) with every driven node BC-fixed the
   whole crystal family (rates/schmid/relax-probe) is stable and
-  monotone; (d) the enforcement is automated in tests/deck_audit.py.
-  Leading mechanism hypothesis: at the single-element Courant dt the
-  dynamically-free driven face plus the tied-slip yield surface allows
-  an unconstrained plastic flow mode right at yield onset; the exact
-  trigger was not pinned further (the laterally-fixed relax decks show
-  partial constraint suffices at slow rates).
+  monotone; (d) the enforcement is automated in tests/deck_audit.py;
+  (e) the dt-window hypothesis was tested and FALSIFIED: the free-top
+  r50 deck rerun with the /DT/NODA/CST scale factor dropped 0.90 -> 0.50
+  -> 0.25 still yields corrupted stresses at eps~4% (575 -> 331.65 ->
+  331.65 vs the clean 6877.1) — the kinetic explosion is suppressed at
+  smaller dt but the run then requires +124%..+495% nodal mass scaling
+  to hold the dt target, which corrupts the response instead. The
+  instability is therefore CONFIGURATIONAL: an unconstrained driven face
+  cannot run this law at any dt without mass-scale poisoning; the
+  leading open question is why partial constraint (the lateral-fixed
+  relax decks) suffices at slow rates.
 - `Ismstr` in `/PROP/SOLID` selects the element strain formulation and
   MUST match the law family: strain-based laws are validated for
   `Ismstr=1` (cleanest) and work under the default `Ismstr=4` and
