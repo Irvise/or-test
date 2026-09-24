@@ -102,7 +102,7 @@ for name in names:
 import re
 for name in names:
     out = open(f"crystal_{name}_0001.out", errors="ignore").read()
-    rows = re.findall(r"^ +\d+ +\S+ +\S+ NODE +\d+ +\S+ +\S+", out, re.M)
+    rows = re.findall(r"^ +\d+ +\S+ +\S+ NODE .*$", out, re.M)
     mas = [float(r.split()[10]) for r in rows if len(r.split()) > 10]
     if mas and max(abs(m) for m in mas) > 1e-12:
         print(f"  {name}: MASS SCALING TRIGGERED (max {max(abs(m) for m in mas)})")

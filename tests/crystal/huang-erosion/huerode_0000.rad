@@ -31,8 +31,9 @@ fixed_bottom
 #  Tra rot   skew_ID  grnod_ID
    111 111         0        11
 /GRNOD/NODE/11
-bottom
+all_nodes
          1         2         3         4
+         5         6         7         8
 
 /PART/1
 huang_001
@@ -44,7 +45,7 @@ huang_001
 ramp_z
 #                  X                   Y
                    0                   0
-               0.001                 0.5
+               0.010                 2.0
 /GRNOD/NODE/5
 top_z
          5         6         7         8
@@ -59,7 +60,7 @@ pull_z
 
 /FAIL/JOHNSON/1
 #        D1        D2        D3        D4        D5
-      0.02      0.02      0.02      0.02      0.02
+      3e-05     0.0       0.0       0.0       0.0
 #    EPSMAX   TDELENG   EPSDOT0      ICC           Fsmooth      Fcut
          0                 0         0                   0         0
 /END
