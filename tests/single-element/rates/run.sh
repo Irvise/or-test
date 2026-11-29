@@ -1,12 +1,17 @@
 #!/bin/bash
+OR_TEST_ROOT="${OR_TEST_ROOT:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)}"
+if [ -z "$OR_TEST_ROOT" ]; then
+    echo "or_test: cannot locate the repository root; run from a git checkout" >&2
+    return 1 2>/dev/null || exit 1
+fi
+. "$OR_TEST_ROOT/tests/lib/env.sh"
 # Rate sweep r0..r3 (5e5 .. 5e2 /s): mfront vs native comparison.
 # Run from the rates/ directory (or anywhere; self-locating).
 declare -A E S CYC
 HERE="$(cd "$(dirname "$0")" && pwd)"
-SUITE="$(cd "$HERE/../../.." && pwd)"
+SUITE="$OR_TEST_ROOT"
 TOOL="$SUITE/tests/tools/mfrontrun.py"
 R="$SUITE/run_test.sh"
-export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
 set -o pipefail
 cd "$HERE"
 for c in r0 r1 r2 r3; do

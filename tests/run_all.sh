@@ -1,4 +1,10 @@
 #!/bin/bash
+OR_TEST_ROOT="${OR_TEST_ROOT:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)}"
+if [ -z "$OR_TEST_ROOT" ]; then
+    echo "or_test: cannot locate the repository root; run from a git checkout" >&2
+    return 1 2>/dev/null || exit 1
+fi
+. "$OR_TEST_ROOT/tests/lib/env.sh"
 # Run the fast test suite and print a pass/fail summary.
 #
 # Usage:
@@ -13,11 +19,11 @@
 # the single-element families and extreme pairs go through
 # run_metric.sh (which also produces the golden-baseline metrics).
 declare -A STATUS
+or_require_mfront || exit 1
+or_require_solver || exit 1
+or_require_sdk || exit 1
+or_require_anim_to_vtk || exit 1
 HERE="$(cd "$(dirname "$0")" && pwd)"
-SUITE="$(cd "$HERE/.." && pwd)"   # repo root
-export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
-export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
-export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
 
 
 record() {  # name, rc
@@ -25,8 +31,13 @@ record() {  # name, rc
   printf "%-18s %s\n" "$1" "${STATUS[$1]}"
 }
 
+record_skip() {  # name, reason
+  STATUS[$1]="SKIP"
+  printf "%-18s SKIP (%s)\n" "$1" "$2"
+}
+
 # --- deck audit: driven-group BC rule (crystal single-element decks) ------
-out=$(/usr/bin/python3 "$HERE/deck_audit.py" 2>&1)
+out=$("$PYTHON" "$HERE/deck_audit.py" 2>&1)
 rc=$?
 record deck-audit $rc
 [ $rc -ne 0 ] && echo "$out" | grep -v "^--- deck audit" | tail -5
@@ -43,7 +54,7 @@ for c in kin law44-shear law2-jc maxwell nan-probe temperature crystal ortho-law
   record "$c" $rc
   if [ $rc -ne 0 ]; then echo "$out" | tail -3; continue; fi
   line=$(echo "$out" | tail -1)
-  drift=$(/usr/bin/python3 "$HERE/baseline_diff.py" "$line" 2>&1)
+  drift=$("$PYTHON" "$HERE/baseline_diff.py" "$line" 2>&1)
   brc=$?
   if [ $brc -ne 0 ]; then
     record "$c" 1
@@ -52,10 +63,14 @@ for c in kin law44-shear law2-jc maxwell nan-probe temperature crystal ortho-law
 done
 
 # --- MTest replay validation (interface codegen gate) ---------------------
-out=$(timeout 2400 "$HERE/mtest-replay/check_replay.sh" 2>&1)
-rc=$?
-record mtest-replay $rc
-[ $rc -ne 0 ] && echo "$out" | tail -3
+if or_have_mtest_module; then
+  out=$(timeout 2400 "$HERE/mtest-replay/check_replay.sh" 2>&1)
+  rc=$?
+  record mtest-replay $rc
+  [ $rc -ne 0 ] && echo "$out" | tail -3
+else
+  record_skip mtest-replay "Python mtest module not available"
+fi
 
 # --- rate sweep -----------------------------------------------------------
 out=$(cd "$HERE/single-element/rates" && timeout 900 ./run.sh 2>&1)
@@ -171,14 +186,14 @@ if [ "${FULL:-0}" = "1" ]; then
 
   # law-side crystal-rotation check (MTest, generic interface)
   out=$(cd "$HERE/crystal/mtest-orient" && timeout 1200 \
-        /usr/bin/python3 run_check.py 2>&1)
+        "$PYTHON" run_check.py 2>&1)
   rc=$?
   record mtest-orient $rc
   [ $rc -ne 0 ] && echo "$out" | tail -3
 
   # flow-stress study (MTest confined; open point resolution)
   out=$(cd "$HERE/crystal/flow-study" && timeout 1200 \
-        /usr/bin/python3 flow_study.py 2>&1)
+        "$PYTHON" flow_study.py 2>&1)
   rc=$?
   record flow-study $rc
   [ $rc -ne 0 ] && echo "$out" | tail -3
@@ -216,7 +231,7 @@ if [ "${FULL:-0}" = "1" ]; then
 
   # Damage-isv -> OFF deletion route (erosion-block, 3/8 elements)
   out=$(cd "$HERE/single-element/erosion-block" && timeout 600 \
-        /usr/bin/python3 erosion_gate.py 2>&1)
+        "$PYTHON" erosion_gate.py 2>&1)
   rc=$?
   record erosion-block $rc
   [ $rc -ne 0 ] && echo "$out" | tail -3
@@ -233,8 +248,18 @@ fi
 # --- summary --------------------------------------------------------------
 echo "---------------------------"
 fails=0
+passes=0
+skips=0
+failed_names=()
+skipped_names=()
 for k in "${!STATUS[@]}"; do
-  [ "${STATUS[$k]}" = "FAIL" ] && fails=$((fails+1))
+  case "${STATUS[$k]}" in
+    PASS) passes=$((passes+1)) ;;
+    FAIL) fails=$((fails+1)); failed_names+=("$k") ;;
+    SKIP) skips=$((skips+1)); skipped_names+=("$k") ;;
+  esac
 done
-echo "cases: ${#STATUS[@]}  failed: $fails"
+echo "cases: ${#STATUS[@]}  passed: $passes  failed: $fails  skipped: $skips"
+[ "$fails" -ne 0 ] && printf 'failed cases: %s\n' "${failed_names[*]}"
+[ "$skips" -ne 0 ] && printf 'skipped cases: %s\n' "${skipped_names[*]}"
 [ "$fails" -eq 0 ]

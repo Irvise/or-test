@@ -17,11 +17,7 @@ import os
 import subprocess
 import sys
 
-ANIM_TO_VTK = os.environ.get(
-    "ANIM_TO_VTK",
-    os.path.join(os.environ.get("OPENRADIOSS_PATH",
-                                "/home/fernando/Build/OpenRadioss"),
-                 "Tools", "exec", "anim_to_vtk_linux64_gf"))
+ANIM_TO_VTK = os.environ["ANIM_TO_VTK"]
 T_RAMP = 3.0e-4
 MIN_DECAY = 0.03   # fraction of the ramp-end stress that must relax
                    # (measured: 11% for n=10, ~5% for n=30)

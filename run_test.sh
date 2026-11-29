@@ -1,4 +1,11 @@
 #!/bin/bash
+OR_TEST_ROOT="${OR_TEST_ROOT:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)}"
+if [ -z "$OR_TEST_ROOT" ]; then
+    echo "or_test: cannot locate the repository root; run from a git checkout" >&2
+    return 1 2>/dev/null || exit 1
+fi
+. "$OR_TEST_ROOT/tests/lib/env.sh"
+set -u
 # OpenRadioss/MFront interface test runner
 #
 # Usage:
@@ -10,24 +17,19 @@
 #   - userlib_sdk built (RAD_USERLIB_SDK_PATH/RAD_USERLIB_ARCH set)
 
 # --- environment -------------------------------------------------------
-export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
-export RAD_CFG_PATH="$OPENRADIOSS_PATH/hm_cfg_files"
-export RAD_H3D_PATH="$OPENRADIOSS_PATH/extlib/h3d/lib/linux64"
-export RAD_USERLIB_SDK_PATH="${RAD_USERLIB_SDK_PATH:-$OPENRADIOSS_PATH/Tools/userlib_sdk/userlib_sdk}"
-export RAD_USERLIB_ARCH="${RAD_USERLIB_ARCH:-linux64_gfortran}"
-export FC=gfortran
-export OMP_STACKSIZE=400m
-# default 8: the geometry cases (dogbone, polycrystal) scale with
-# threads; single-element cases are unaffected (verified bit-exact
-# across thread counts by single-element/threads and crystal-robust)
-export OMP_NUM_THREADS="${OMP_NUM_THREADS:-8}"
-export LD_LIBRARY_PATH="$OPENRADIOSS_PATH/extlib/h3d/lib/linux64:$OPENRADIOSS_PATH/extlib/hm_reader/linux64/:${LD_LIBRARY_PATH:-}"
+# The thread count is resolved by tests/lib/env.sh (default 8: the
+# geometry cases scale with threads; single-element cases are
+# unaffected, verified bit-exact across thread counts by
+# single-element/threads and crystal-robust).
 
-MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+or_require_mfront || exit 1
+or_require_solver || exit 1
+or_require_sdk || exit 1
+
 STARTER="$OPENRADIOSS_PATH/exec/starter_linux64_gf"
 ENGINE="$OPENRADIOSS_PATH/exec/engine_linux64_gf"
 SDK_LIBS="$RAD_USERLIB_SDK_PATH/$RAD_USERLIB_ARCH"
-TFEL_LINK="-L$(tfel-config --library-path) -lMFrontProfiling -lTFELMaterial -lTFELMath -lTFELUtilities -lTFELException -lTFELNUMODIS"
+TFEL_LINK=$(or_tfel_link_flags) || exit 1
 
 if [ $# -lt 3 ]; then
   echo "Usage: $0 <behaviour.mfront> <starter.rad> <engine.rad> [workdir]"
@@ -39,16 +41,16 @@ WORKDIR="${4:-}"
 
 if [ -n "$WORKDIR" ]; then
   MFRONT_FILE=$(realpath "$MFRONT_FILE")
-  cd "$WORKDIR"
+  cd "$WORKDIR" || exit 1
 fi
 STARTER_RAD=$(basename "$STARTER_RAD")
 ENGINE_RAD=$(basename "$ENGINE_RAD")
 ROOT="${STARTER_RAD%_0000.rad}"
 
 # --- [1/4] build behaviour ---------------------------------------------
-echo "=== [1/4] Building behaviour: $(basename $MFRONT_FILE) ==="
+echo "=== [1/4] Building behaviour: $(basename "$MFRONT_FILE") ==="
 rm -rf src include
-$MFRONT_BIN --build "$MFRONT_FILE" \
+"$MFRONT_BIN" --build "$MFRONT_FILE" \
   --interface=OpenRadioss \
   --search-path="$SDK_LIBS" -I "$SDK_LIBS" \
   > build.log 2>&1
@@ -72,7 +74,7 @@ done
 
 rm -f mfront.a
 ar -rs mfront.a $OBJS
-$SDK_LIBS/build_userlib.bash \
+bash "$SDK_LIBS/build_userlib.bash" \
   starter=lecmuser01.f engine=luser01.f \
   library=mfront.a link_flags="$TFEL_LINK" \
   > build_userlib.log 2>&1

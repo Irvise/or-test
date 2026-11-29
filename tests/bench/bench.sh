@@ -1,4 +1,10 @@
 #!/bin/bash
+OR_TEST_ROOT="${OR_TEST_ROOT:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)}"
+if [ -z "$OR_TEST_ROOT" ]; then
+    echo "or_test: cannot locate the repository root; run from a git checkout" >&2
+    return 1 2>/dev/null || exit 1
+fi
+. "$OR_TEST_ROOT/tests/lib/env.sh"
 # Performance benchmark: native Radioss laws vs their MFront equivalents.
 #
 # Cases (identical decks except the material card):
@@ -11,14 +17,12 @@
 # plus wall clock. The user-library build time is reported separately
 # (one-off cost per simulation).
 declare -A RES
-# thread count under test (the README table records 1-thread numbers;
-# run OMP_NUM_THREADS=8 ./bench.sh for the scaling row)
-export OMP_NUM_THREADS="${OMP_NUM_THREADS:-1}"
+# Thread count under test. The README table records 1-thread numbers;
+# use BENCH_THREADS=8 for a scaling row.
+BENCH_THREADS="${BENCH_THREADS:-1}"
+export OMP_NUM_THREADS="$BENCH_THREADS"
 HERE="$(cd "$(dirname "$0")" && pwd)"
-SUITE="$(cd "$HERE/../.." && pwd)"   # repo root
-export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
-export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
-export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
+SUITE="$OR_TEST_ROOT"
 
 export BENCH_DIR="$HERE"
 TOOL=$SUITE/tests/tools/mfrontrun.py
@@ -63,7 +67,7 @@ for side in mfront native csrk; do
   cd ..
 done
 
-python3 - <<'PY'
+"$PYTHON" - <<'PY'
 import subprocess
 # extract measured values by re-reading the run dirs (bash arrays with string
 # subscripts would collapse; read the files instead)

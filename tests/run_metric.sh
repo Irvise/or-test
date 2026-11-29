@@ -1,4 +1,10 @@
 #!/bin/bash
+OR_TEST_ROOT="${OR_TEST_ROOT:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)}"
+if [ -z "$OR_TEST_ROOT" ]; then
+    echo "or_test: cannot locate the repository root; run from a git checkout" >&2
+    return 1 2>/dev/null || exit 1
+fi
+. "$OR_TEST_ROOT/tests/lib/env.sh"
 # Run one test case and emit a metrics line for the golden baseline.
 #
 # Usage: ./run_metric.sh <case>
@@ -14,11 +20,12 @@
 # Emits: "<case> cycles=<N> energy=<E> stress=<9 comma-separated
 # floats>" (special branches: "abort-ok", mdiff pairs, dispatch check).
 set -u
+or_require_mfront || exit 1
+or_require_solver || exit 1
+or_require_sdk || exit 1
+or_require_anim_to_vtk || exit 1
+
 HERE="$(cd "$(dirname "$0")" && pwd)"
-SUITE="$(cd "$HERE/.." && pwd)"   # repo root
-export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
-export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
-export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
 
 R="$HERE/../run_test.sh"
 TOOL="$HERE/tools/mfrontrun.py"
@@ -135,7 +142,7 @@ case "$CASE" in
       exit 1
     fi
     if [ "$C1" != "$C2" ]; then echo "$CASE FAILED (cycles $C1 vs $C2)"; exit 1; fi
-    echo "$CASE cycles=$C1 energy=$E1 mdiff=$(/usr/bin/python3 -c "print(f'{abs($E1-$E2)/max(abs($E2),1e-30)*100:.2e}')")"
+    echo "$CASE cycles=$C1 energy=$E1 mdiff=$("$PYTHON" -c "print(f'{abs($E1-$E2)/max(abs($E2),1e-30)*100:.2e}')")"
     ;;
   multi-material)
     # two numbered behaviours (USER7 + USER12) prebuilt into lib/;
@@ -148,9 +155,6 @@ case "$CASE" in
         || { echo "$CASE FAILED (library build)"; exit 1; }
     fi
     cd "$D" || exit 1
-    export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
-    export LD_LIBRARY_PATH="$OPENRADIOSS_PATH/extlib/h3d/lib/linux64:$OPENRADIOSS_PATH/extlib/hm_reader/linux64/:${LD_LIBRARY_PATH:-}"
-    export RAD_CFG_PATH="$OPENRADIOSS_PATH/hm_cfg_files"
     export OMP_NUM_THREADS=1
     rm -f multi_0000.out multi_0001.out multi_0000_0001.rst multi_0001_0001.rst \
           multiA[0-9][0-9][0-9] multiT01
@@ -185,9 +189,6 @@ case "$CASE" in
         || { echo "$CASE FAILED (library build)"; exit 1; }
     fi
     cd "$D" || exit 1
-    export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
-    export LD_LIBRARY_PATH="$OPENRADIOSS_PATH/extlib/h3d/lib/linux64:$OPENRADIOSS_PATH/extlib/hm_reader/linux64/:${LD_LIBRARY_PATH:-}"
-    export RAD_CFG_PATH="$OPENRADIOSS_PATH/hm_cfg_files"
     export OMP_NUM_THREADS=1
     # the solvers resolve the user library from the working directory:
     # link the shared library here
@@ -215,8 +216,8 @@ case "$CASE" in
       echo "$CASE FAILED (no stress metric)"; echo "  $R7"; echo "  $R12"; exit 1
     fi
     # elastic vs plastic: the sigma_xx values must clearly differ
-    D=$(python3 -c "print(f'{abs($S7-$S12)/max(abs($S7),1e-30)*100:.1f}')")
-    if python3 -c "exit(0 if abs($S7-$S12) > 0.2*max(abs($S7),abs($S12)) else 1)"; then
+    D=$("$PYTHON" -c "print(f'{abs($S7-$S12)/max(abs($S7),1e-30)*100:.1f}')")
+    if "$PYTHON" -c "exit(0 if abs($S7-$S12) > 0.2*max(abs($S7),abs($S12)) else 1)"; then
       echo "$CASE ok (single07 stress=$S7 vs single12 stress=$S12, ${D}% apart)"
       exit 0
     fi

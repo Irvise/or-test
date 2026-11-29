@@ -1,23 +1,27 @@
 #!/bin/bash
+OR_TEST_ROOT="${OR_TEST_ROOT:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)}"
+if [ -z "$OR_TEST_ROOT" ]; then
+    echo "or_test: cannot locate the repository root; run from a git checkout" >&2
+    return 1 2>/dev/null || exit 1
+fi
+. "$OR_TEST_ROOT/tests/lib/env.sh"
 # Restart continuity test: a run stopped mid-way and resumed from the
 # .rst must produce the same final state as a single-shot run.
 # Sides: mfront (JCRK user law) AND native (LAW2 control).
 declare -A BR
 HERE="$(cd "$(dirname "$0")" && pwd)"
-SUITE="$(cd "$HERE/../../.." && pwd)"
-export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
-export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
-export RAD_CFG_PATH=$OPENRADIOSS_PATH/hm_cfg_files
-export LD_LIBRARY_PATH="$OPENRADIOSS_PATH/extlib/h3d/lib/linux64:$OPENRADIOSS_PATH/extlib/hm_reader/linux64/:$LD_LIBRARY_PATH"
+SUITE="$OR_TEST_ROOT"
 export OMP_NUM_THREADS=1
-export FC=gfortran
+or_require_mfront || exit 1
+or_require_solver || exit 1
+or_require_sdk || exit 1
 STARTER=$OPENRADIOSS_PATH/exec/starter_linux64_gf
 ENGINE=$OPENRADIOSS_PATH/exec/engine_linux64_gf
 TOOL="$SUITE/tests/tools/mfrontrun.py"
 BEH="$SUITE/behaviours/JCRK.mfront"
 MFRONT="$MFRONT_BIN"
-SDKROOT="$OPENRADIOSS_PATH/Tools/userlib_sdk/userlib_sdk"
-SDK=$SDKROOT/linux64_gfortran
+SDKROOT="$RAD_USERLIB_SDK_PATH"
+SDK="$SDKROOT/$RAD_USERLIB_ARCH"
 set -o pipefail
 
 rm -rf wk && mkdir wk && cd wk
@@ -30,8 +34,8 @@ for f in *.o; do
   case "$f" in lecmuser01.o|luser01.o) ;; *) OBJS="$OBJS $f";; esac
 done
 rm -f mfront.a; ar -rs mfront.a $OBJS
-RAD_USERLIB_SDK_PATH=$SDKROOT RAD_USERLIB_ARCH=linux64_gfortran \
-  bash $SDK/build_userlib.bash starter=lecmuser01.f engine=luser01.f library=mfront.a \
+RAD_USERLIB_SDK_PATH=$SDKROOT RAD_USERLIB_ARCH="$RAD_USERLIB_ARCH" \
+  bash "$SDK/build_userlib.bash" starter=lecmuser01.f engine=luser01.f library=mfront.a \
   link_flags="-L$(tfel-config --library-path) -lMFrontProfiling -lTFELMaterial -lTFELMath -lTFELUtilities -lTFELException -lTFELNUMODIS" > build_userlib.log 2>&1
 [ -f libraduser_linux64.so ] || { echo "USERLIB FAILED"; tail -3 build_userlib.log; exit 1; }
 cp libraduser_linux64.so ..; cd ..

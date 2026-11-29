@@ -13,9 +13,7 @@ import re
 import subprocess
 import sys
 
-ANIM_TO_VTK = os.environ.get(
-    "ANIM_TO_VTK",
-    os.environ.get("ANIM_TO_VTK", os.path.join(os.environ.get("OPENRADIOSS_PATH", "/home/fernando/Build/OpenRadioss"), "Tools", "exec", "anim_to_vtk_linux64_gf")))
+ANIM_TO_VTK = os.environ["ANIM_TO_VTK"]
 TOL_STRESS = 2.0  # percent
 FRAMES = (3, 5, 7, 9, 11)
 

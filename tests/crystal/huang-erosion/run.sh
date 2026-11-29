@@ -1,4 +1,10 @@
 #!/bin/bash
+OR_TEST_ROOT="${OR_TEST_ROOT:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)}"
+if [ -z "$OR_TEST_ROOT" ]; then
+    echo "or_test: cannot locate the repository root; run from a git checkout" >&2
+    return 1 2>/dev/null || exit 1
+fi
+. "$OR_TEST_ROOT/tests/lib/env.sh"
 # Huang crystal law + native /FAIL/JOHNSON erosion pair:
 #   plain  : huang_001 single brick, 10ms / 2mm uniaxial-strain ramp,
 #            no /FAIL (runs to natural completion, 6032 cycles)
@@ -19,10 +25,7 @@
 # blow-up tripping the failure model on garbage strains, and D=0.02
 # could never fire on the physical gc (~5e-5). Deck fixed to the
 # all-nodes-BC-fixed style 2026-09; see tests/deck_audit.py.
-SUITE="$(cd $(dirname "$0")/../../.. && pwd)"   # repo root (self-contained)
-export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
-export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
-export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
+SUITE="$OR_TEST_ROOT"
 R=$SUITE/run_test.sh
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
@@ -45,7 +48,7 @@ else
 fi
 # health check: no mass-scaling triggered in either run
 for root in huang_001 huerode; do
-  /usr/bin/python3 - "$root" <<'PY'
+  "$PYTHON" - "$root" <<'PY'
 import re, sys
 root = sys.argv[1]
 out = open(f"{root}_0001.out", errors="ignore").read()

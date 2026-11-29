@@ -1,14 +1,17 @@
 #!/bin/bash
+OR_TEST_ROOT="${OR_TEST_ROOT:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)}"
+if [ -z "$OR_TEST_ROOT" ]; then
+    echo "or_test: cannot locate the repository root; run from a git checkout" >&2
+    return 1 2>/dev/null || exit 1
+fi
+. "$OR_TEST_ROOT/tests/lib/env.sh"
 # Hard-divergence probe gate: the DivergenceProbe law (unsatisfiable
 # Newton residual) must abort the run through the SUB-STEPPING
 # EXHAUSTION -> ARRET(2) path: "MFront/OpenRadioss: integration failed"
 # + clean ERROR TERMINATION (no segfault, no silent continuation).
 # Pinned to 1 thread (the OpenMP error-exit caveat).
 HERE="$(cd "$(dirname "$0")" && pwd)"
-SUITE="$(cd $(dirname "$0")/../../.. && pwd)"   # repo root (self-contained)
-export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
-export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
-export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
+SUITE="$OR_TEST_ROOT"
 
 cd "$HERE" || exit 1
 FAIL=0

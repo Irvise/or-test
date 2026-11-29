@@ -1,4 +1,13 @@
 #!/bin/bash
+OR_TEST_ROOT="${OR_TEST_ROOT:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)}"
+if [ -z "$OR_TEST_ROOT" ]; then
+    echo "or_test: cannot locate the repository root; run from a git checkout" >&2
+    return 1 2>/dev/null || exit 1
+fi
+. "$OR_TEST_ROOT/tests/lib/env.sh"
+or_require_mfront || exit 1
+or_require_solver || exit 1
+or_require_sdk || exit 1
 # capture.sh — capture the per-call law timeline of a single-element deck
 # for the MTest replay validation.
 #
@@ -11,14 +20,9 @@
 # decks (e.g. a fresh copy of a crystal-schmid case).
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
-SUITE="$(cd "$HERE/.." && pwd)"   # repo root
-export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
-export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
-export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
 
 R="$HERE/../../run_test.sh"
-MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
-SDK_LIBS="${RAD_USERLIB_SDK_PATH:-$OPENRADIOSS_PATH/Tools/userlib_sdk/userlib_sdk}/linux64_gfortran"
+SDK_LIBS="$RAD_USERLIB_SDK_PATH/$RAD_USERLIB_ARCH"
 
 LAW="$(realpath "$1")"; S="$(realpath "$2")"; E="$(realpath "$3")"
 OUT="$(realpath -m "$4")"
@@ -26,7 +30,7 @@ SNAME="$(basename "$S")"; ENAME="$(basename "$E")"
 
 # workspace in a private temp dir: no capwk/ litter in the caller's
 # directory (the former ./capwk habit left scratch in tracked dirs)
-CAPWK="$(mktemp -d /tmp/opencode/mfr_capture_XXXX)"
+CAPWK="$(mktemp -d "${TMPDIR:-/tmp}/or_capture_XXXXXX")"
 trap 'rm -rf "$CAPWK"' EXIT
 cd "$CAPWK"
 cp "$S" "$E" .
@@ -60,10 +64,8 @@ rm -f mfront.a
 ar -rs mfront.a $OBJS
 # build_userlib.bash reads these from the environment (run_test.sh's
 # exports do not propagate back to this shell)
-export RAD_USERLIB_SDK_PATH="${RAD_USERLIB_SDK_PATH:-$OPENRADIOSS_PATH/Tools/userlib_sdk/userlib_sdk}"
-export RAD_USERLIB_ARCH="${RAD_USERLIB_ARCH:-linux64_gfortran}"
 TFEL_LINK="-L$(tfel-config --library-path) -lMFrontProfiling -lTFELMaterial -lTFELMath -lTFELUtilities -lTFELException -lTFELNUMODIS"
-$SDK_LIBS/build_userlib.bash starter=lecmuser01.f engine=luser01.f \
+bash "$SDK_LIBS/build_userlib.bash" starter=lecmuser01.f engine=luser01.f \
   library=mfront.a link_flags="$TFEL_LINK" >> build.log 2>&1
 if [ ! -f libraduser_linux64.so ]; then
   echo "capture: debug userlib build FAILED"; tail -5 build.log; exit 1
@@ -73,9 +75,6 @@ cd ..
 
 # 3. rerun the engine against the debug library (fresh restart files
 # from step 1 are reused; the deck is deterministic)
-export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
-export RAD_CFG_PATH="${RAD_CFG_PATH:-$OPENRADIOSS_PATH/hm_cfg_files}"
-export LD_LIBRARY_PATH="$OPENRADIOSS_PATH/extlib/h3d/lib/linux64:$OPENRADIOSS_PATH/extlib/hm_reader/linux64/:${LD_LIBRARY_PATH:-}"
 ROOT="${S%_0000.rad}"
 rm -f "${ROOT}"A[0-9][0-9][0-9] "${ROOT}_0001_0001.rst"
 timeout 1200 $OPENRADIOSS_PATH/exec/engine_linux64_gf -nt 1 \
@@ -85,4 +84,4 @@ if [ $? -ne 0 ]; then
 fi
 
 # 4. parse the debug dumps into the timeline
-/usr/bin/python3 "$HERE/parse_debug.py" capengine.log "$OUT"
+"$PYTHON" "$HERE/parse_debug.py" capengine.log "$OUT"

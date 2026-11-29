@@ -1,7 +1,7 @@
 # OpenRadioss / MFront Interface — Test Suite
 
 This directory contains tests for the MFront → OpenRadioss user material
-law interface (branch `734-openradioss-interface-shear-fix` and
+law interface (branch `734-openradioss-finite-strain` and
 descendants).
 
 ## Quick start
@@ -9,7 +9,7 @@ descendants).
 ```bash
 # Run a single test (behaviour + decks must be in the test dir)
 cd tests/single-element/law44-shear
-../../run_test.sh ../../behaviours/CowperSymondsPlasticity.mfront \
+../../../run_test.sh ../../../behaviours/CowperSymondsPlasticity.mfront \
   mfront_0000.rad mfront_0001.rad .
 
 # Compare mfront vs native for one extreme case (decks are prefixed pairs)
@@ -17,11 +17,11 @@ cd tests/single-element/extreme
 ./compare.sh x50ts ../../behaviours/JCRK.mfront
 
 # Set MAXTIME to guard against runaway long runs (seconds)
-MAXTIME=600 ../../run_test.sh ...
+MAXTIME=600 ../../../run_test.sh ...
 ```
 
-There is no single "run everything" loop: each family has its own deck
-naming and pairing convention (see the layout below). Cases that pair
+Use `tests/run_all.sh` for the fast pass/fail suite. Each family also
+has its own deck naming and pairing convention (see the layout below). Cases that pair
 mfront vs native decks use the `mfront_*` / `native_*` prefixes; the
 single-element families `kin`, `law44-shear`, `law2-jc`, `maxwell` are
 mfront-vs-native pairs named `mfront_*` / `native_*`; `ogden-fs` and
@@ -129,20 +129,26 @@ The OpenRadioss interface generates three files from a `.mfront` behaviour:
 ## Building and running
 
 ```bash
-# Prerequisites (one-time)
-export OPENRADIOSS_PATH=/path/to/OpenRadioss
+# Optional: the runners auto-detect the standard sibling layout
+# (OpenCourant/OpenCourant, OpenRadioss, tfel-build, Tools).
+# Override only what differs:
+export OPENRADIOSS_PATH=/path/to/OpenRadioss-or-OpenCourant
 export RAD_USERLIB_SDK_PATH=$OPENRADIOSS_PATH/Tools/userlib_sdk/userlib_sdk
 export RAD_USERLIB_ARCH=linux64_gfortran
+export MFRONT_BIN=/path/to/tfel-build/mfront/src/mfront
 export FC=gfortran
 
 # Build MFront (with the OpenRadioss interface)
-cd /path/to/tfel-build && make mfront -j$(nproc)
+cd /path/to/tfel-build && cmake --build . --target mfront -j"$(nproc)"
 
 # Run a test
 cd tests/single-element/law44-shear
-../../run_test.sh ../../behaviours/CowperSymondsPlasticity.mfront \
+../../../run_test.sh ../../../behaviours/CowperSymondsPlasticity.mfront \
   mfront_0000.rad mfront_0001.rad .
 ```
+
+`tests/lib/env.sh` is the single source of truth for the defaults and
+puts the detected TFEL `bin/`/`lib/` on `PATH`/`LD_LIBRARY_PATH`.
 
 ## Interpreting results
 

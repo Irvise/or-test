@@ -1,15 +1,19 @@
 #!/bin/bash
+OR_TEST_ROOT="${OR_TEST_ROOT:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)}"
+if [ -z "$OR_TEST_ROOT" ]; then
+    echo "or_test: cannot locate the repository root; run from a git checkout" >&2
+    return 1 2>/dev/null || exit 1
+fi
+. "$OR_TEST_ROOT/tests/lib/env.sh"
+or_require_mfront || exit 1
+or_require_solver || exit 1
+or_require_sdk || exit 1
 # rebuild_and_run.sh — rebuild the (possibly patched) user library and run
 # starter+engine in the current directory. Usage: ./rebuild_and_run.sh [root]
 # root = starter deck root (default mf)
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
-SUITE="$(cd "$HERE/../../.." && pwd)"   # repo root
-export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
-export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
-export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
 
-. "$HERE/env.sh"
 ROOT="${1:-mf}"
 cd "$HERE"
 cd src
@@ -24,7 +28,7 @@ for f in *.o; do
 done
 rm -f mfront.a
 ar -rs mfront.a $OBJS
-$SDK_LIBS/build_userlib.bash starter=lecmuser01.f engine=luser01.f \
+bash "$SDK_LIBS/build_userlib.bash" starter=lecmuser01.f engine=luser01.f \
   library=mfront.a link_flags="$TFEL_LINK" > build_userlib.log 2>&1
 if [ ! -f libraduser_linux64.so ]; then
   echo "FAILED: build_userlib.bash"; tail -5 build_userlib.log; exit 1

@@ -1,24 +1,21 @@
 #!/bin/bash
-SUITE="$(cd $(dirname "$0")/../../.. && pwd)"   # repo root (self-contained)
-export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
-export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
-export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
+OR_TEST_ROOT="${OR_TEST_ROOT:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)}"
+if [ -z "$OR_TEST_ROOT" ]; then
+    echo "or_test: cannot locate the repository root; run from a git checkout" >&2
+    return 1 2>/dev/null || exit 1
+fi
+. "$OR_TEST_ROOT/tests/lib/env.sh"
+or_require_mfront || exit 1
+or_require_solver || exit 1
+or_require_sdk || exit 1
+SUITE="$OR_TEST_ROOT"
 # Polycrystal RVE runner: TWO crystal laws (FCC USER01 + numbered BCC
 # USER02, @OpenRadiossMaterialNumber) in ONE dynamic user library,
 # 8 oriented grains through /PROP/TYPE6 + /SKEW/FIX.
-export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
-export RAD_CFG_PATH=$OPENRADIOSS_PATH/hm_cfg_files
-export RAD_USERLIB_SDK_PATH="${RAD_USERLIB_SDK_PATH:-$OPENRADIOSS_PATH/Tools/userlib_sdk/userlib_sdk}"
-export RAD_USERLIB_ARCH="${RAD_USERLIB_ARCH:-linux64_gfortran}"
-export FC=gfortran
-export OMP_NUM_THREADS="${OMP_NUM_THREADS:-8}"
-export OMP_STACKSIZE=400m
-export LD_LIBRARY_PATH="$OPENRADIOSS_PATH/extlib/h3d/lib/linux64:$OPENRADIOSS_PATH/extlib/hm_reader/linux64/:${LD_LIBRARY_PATH:-}"
 
-MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
 STARTER=$OPENRADIOSS_PATH/exec/starter_linux64_gf
 ENGINE=$OPENRADIOSS_PATH/exec/engine_linux64_gf
-SDK_LIBS=$RAD_USERLIB_SDK_PATH/$RAD_USERLIB_ARCH
+SDK_LIBS="$RAD_USERLIB_SDK_PATH/$RAD_USERLIB_ARCH"
 BEH=$SUITE/behaviours
 TFEL_LINK="-L$(tfel-config --library-path) -lMFrontProfiling -lTFELMaterial -lTFELMath -lTFELUtilities -lTFELException -lTFELNUMODIS"
 
@@ -37,7 +34,7 @@ echo "=== [2/3] building the multi-material user library ==="
 rm -f mfront.a
 ar -rs mfront.a *.o 2>/dev/null
 RAD_USERLIB_SDK_PATH=$RAD_USERLIB_SDK_PATH RAD_USERLIB_ARCH=$RAD_USERLIB_ARCH \
-  bash $SDK_LIBS/build_userlib.bash \
+  bash "$SDK_LIBS/build_userlib.bash" \
   starter="lecmuser01.f lecmuser02.f" engine="luser01.f luser02.f" \
   library=mfront.a link_flags="$TFEL_LINK" > build_userlib.log 2>&1
 [ -f libraduser_linux64.so ] || { echo "FAILED: build_userlib"; tail -5 build_userlib.log; exit 1; }
@@ -55,4 +52,4 @@ cd ..
 echo "=== done ==="
 
 echo "=== physics check ==="
-/usr/bin/python3 check.py
+"$PYTHON" check.py

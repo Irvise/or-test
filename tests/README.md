@@ -13,14 +13,40 @@ extend the tests.
 
 ## Requirements
 
-- MFront built with the OpenRadioss interface (`tfel-build/mfront/src/mfront`)
-- OpenRadioss starter/engine + `userlib_sdk` (`OPENRADIOSS_PATH` env var)
-- `gmsh` (only for regenerating meshes), `anim_to_vtk` (shipped with OpenRadioss)
+- MFront built with the OpenRadioss interface
+- OpenRadioss or OpenCourant starter/engine + `userlib_sdk`
+- `gmsh` (only for regenerating meshes), `anim_to_vtk` (shipped with the solver)
 - python3 (the shared analysis tool)
 
-Environment defaults are set inside the scripts; override with
-`OPENRADIOSS_PATH`, `RAD_USERLIB_SDK_PATH`, `MFRONT_BIN` if your layout
-differs.
+All runners source `tests/lib/env.sh`, which resolves the common layout
+and exports every setting. Nothing is hardcoded to a user's home
+directory: set the variables below to override the probing.
+
+| Variable | Default source |
+|---|---|
+| `MFRONT_BIN` | sibling `OpenCourant/tfel-build`, `tfel-build`, or `tfel-install`; then `PATH` |
+| `MTEST_BIN` | same sibling builds; then `PATH` |
+| `OPENRADIOSS_PATH` | sibling `OpenCourant/OpenCourant`, `OpenRadioss`, or `OpenCourant` |
+| `RAD_TOOLS_PATH` | `$OPENRADIOSS_PATH/Tools` or a sibling `Tools` checkout |
+| `RAD_USERLIB_SDK_PATH` | `$RAD_TOOLS_PATH/userlib_sdk/userlib_sdk` |
+| `RAD_USERLIB_ARCH` | `linux64_gfortran` |
+| `ANIM_TO_VTK` | `$RAD_TOOLS_PATH/exec/anim_to_vtk_linux64_gf` |
+| `FC` / `CXX` | `gfortran` / `g++` |
+| `PYTHON` | `python3` from `PATH` |
+| `OMP_NUM_THREADS` | `8` (the threads test pins its own values) |
+
+`tests/lib/env.sh` also puts the detected TFEL `bin/` and `lib/` on
+`PATH`/`LD_LIBRARY_PATH` and prepends the solver runtime libraries. This
+is enough for the normal sibling layout; the table above is the complete
+override surface.
+
+The MTest replay gates (`mtest-replay/`, the optional cross-check in
+`crystal-relax`, `crystal/mtest-orient`, ...) additionally need the
+Python `mtest` module. Build TFEL with `-Denable-python-bindings=ON`,
+or put the built `bindings/python` directory on `PYTHONPATH`. When the
+module is absent, `run_all.sh` reports `mtest-replay` as `SKIP` and
+`crystal-relax` skips only its optional MTest cross-check; the solver
+physics gates still run.
 
 ## Directory layout
 
@@ -38,11 +64,13 @@ baseline_diff.py          one metric line vs baseline/results.txt (tolerances
                           as in check_baseline.sh)
 deck_audit.py             static deck audit: driven-group BC rule (see below)
 path_audit.py             script path-reference audit (+ --selftest)
+lib/env.sh                shared environment resolver (sourced by every runner)
 tools/mfrontrun.py        THE shared analysis tool (see below)
+tools/suite_env.py        Python-side path resolver for standalone gates
 baseline/results.txt      golden values (cycles / energy / stress per case)
 
 ParaView visualization of any run:
-  /usr/bin/python3 tests/tools/mfrontrun.py vtk <test-dir> [<root> ...]
+  python3 tests/tools/mfrontrun.py vtk <test-dir> [<root> ...]
   converts <root>A### animation files to <root>A###.vtk NEXT TO them
   (legacy VTK, TIME/CYCLE field data). Open the file series in ParaView
   (legacy VTK reader); .vtk is gitignored, so converted files stay

@@ -38,9 +38,8 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MFRONT = os.environ.get(
-    "MFRONT_BIN", os.environ.get("MFRONT_BIN", os.environ.get("MFRONT_BIN", "/home/fernando/Build/tfel-build/mfront/src/mfront")))
-BEHDIR = os.environ.get("SUITE_ROOT", "/home/fernando/Build/or_test") + "/behaviours"
+MFRONT = os.environ["MFRONT_BIN"]
+BEHDIR = os.environ["SUITE_ROOT"] + "/behaviours"
 T_END = 1.0e-3
 TARGET = 0.05
 EDOT = TARGET / T_END

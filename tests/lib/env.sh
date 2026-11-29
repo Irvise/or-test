@@ -24,6 +24,9 @@ OR_TEST_ENV_LOADED=1
 # Repository root (the directory containing tests/ and behaviours/).
 OR_TEST_ROOT="${OR_TEST_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 export OR_TEST_ROOT
+# Historical Python gates used SUITE_ROOT; keep it as an alias.
+: "${SUITE_ROOT:=$OR_TEST_ROOT}"
+export SUITE_ROOT
 
 # ---------------------------------------------------------------------------
 # small helpers
@@ -94,6 +97,10 @@ or_require_mfront() {
     or_require_exec "${MFRONT_BIN:-}" "MFront binary (MFRONT_BIN)"
 }
 
+or_require_mtest() {
+    or_require_exec "${MTEST_BIN:-}" "MTest binary (MTEST_BIN)"
+}
+
 or_require_solver() {
     if [ -z "${OPENRADIOSS_PATH:-}" ]; then
         or_error "OPENRADIOSS_PATH is not set and no sibling OpenRadioss/OpenCourant tree was found"
@@ -114,6 +121,13 @@ or_require_sdk() {
 
 or_require_anim_to_vtk() {
     or_require_exec "${ANIM_TO_VTK:-}" "anim_to_vtk (ANIM_TO_VTK)"
+}
+
+# True when the optional Python MTest bindings can be imported.  The
+# MTest replay gates are skipped (with a message) when they are absent;
+# the Radioss solver gates do not depend on them.
+or_have_mtest_module() {
+    "${PYTHON:-python3}" -c 'import mtest; mtest.MTest' >/dev/null 2>&1
 }
 
 # Link flags for a generated OpenRadioss behaviour library.
@@ -150,6 +164,8 @@ or_prepend_ld_library_path() {
 # MFront: sibling TFEL build trees first, then PATH.
 if [ -z "${MFRONT_BIN:-}" ]; then
     MFRONT_BIN=$(or_first_exec \
+        "$OR_TEST_ROOT/tfel-build/mfront/src/mfront" \
+        "$OR_TEST_ROOT/tfel-install/bin/mfront" \
         "$OR_TEST_ROOT/../OpenCourant/tfel-build/mfront/src/mfront" \
         "$OR_TEST_ROOT/../OpenCourant/tfel-install/bin/mfront" \
         "$OR_TEST_ROOT/../OpenRadioss/tfel-build/mfront/src/mfront" \
@@ -162,10 +178,30 @@ if [ -z "${MFRONT_BIN:-}" ]; then
 fi
 export MFRONT_BIN
 
+# MTest: same sibling-build probing as MFront.
+if [ -z "${MTEST_BIN:-}" ]; then
+    MTEST_BIN=$(or_first_exec \
+        "$OR_TEST_ROOT/tfel-build/mtest/src/mtest" \
+        "$OR_TEST_ROOT/tfel-install/bin/mtest" \
+        "$OR_TEST_ROOT/../OpenCourant/tfel-build/mtest/src/mtest" \
+        "$OR_TEST_ROOT/../OpenCourant/tfel-install/bin/mtest" \
+        "$OR_TEST_ROOT/../OpenRadioss/tfel-build/mtest/src/mtest" \
+        "$OR_TEST_ROOT/../tfel-build/mtest/src/mtest" \
+        "$OR_TEST_ROOT/../tfel-install/bin/mtest" || true)
+    if [ -z "$MTEST_BIN" ]; then
+        MTEST_BIN=$(command -v mtest 2>/dev/null || true)
+    fi
+fi
+export MTEST_BIN
+
 # Radioss: OpenCourant (the active continuation) or OpenRadioss, as a
 # sibling.  An explicit OPENRADIOSS_PATH always wins.
 if [ -z "${OPENRADIOSS_PATH:-}" ]; then
     OPENRADIOSS_PATH=$(or_first_solver \
+        "$OR_TEST_ROOT/OpenCourant/OpenCourant" \
+        "$OR_TEST_ROOT/OpenCourant" \
+        "$OR_TEST_ROOT/OpenRadioss" \
+        "$OR_TEST_ROOT/opencourant" \
         "$OR_TEST_ROOT/../OpenCourant/OpenCourant" \
         "$OR_TEST_ROOT/../OpenCourant" \
         "$OR_TEST_ROOT/../OpenRadioss" \
@@ -176,6 +212,7 @@ export OPENRADIOSS_PATH
 # Put the likely TFEL installations on PATH so tfel-config resolves
 # without a manual export.  Existing PATH entries keep precedence.
 for _or_tfel_bin in \
+    "$OR_TEST_ROOT/tfel-install/bin" \
     "$OR_TEST_ROOT/../OpenCourant/tfel-install/bin" \
     "$OR_TEST_ROOT/../tfel-install/bin"; do
     [ -d "$_or_tfel_bin" ] || continue
@@ -194,6 +231,7 @@ if [ -z "${RAD_TOOLS_PATH:-}" ]; then
     RAD_TOOLS_PATH=$(or_first_dir \
         "${OPENRADIOSS_PATH:+$OPENRADIOSS_PATH/Tools}" \
         "${OPENRADIOSS_PATH:+$OPENRADIOSS_PATH/../Tools}" \
+        "$OR_TEST_ROOT/Tools" \
         "$OR_TEST_ROOT/../Tools" || true)
 fi
 export RAD_TOOLS_PATH
@@ -225,7 +263,9 @@ export RAD_H3D_PATH
 
 : "${FC:=gfortran}"
 export FC
-: "${OMP_NUM_THREADS:=4}"
+: "${CXX:=g++}"
+export CXX
+: "${OMP_NUM_THREADS:=8}"
 export OMP_NUM_THREADS
 : "${OMP_STACKSIZE:=400m}"
 export OMP_STACKSIZE
@@ -235,9 +275,18 @@ if [ -z "${PYTHON:-}" ]; then
 fi
 export PYTHON
 
+# Make the Python helpers importable from the gates without every
+# script having to splice sys.path.
+case ":${PYTHONPATH:-}:" in
+    *":$OR_TEST_ROOT/tests/tools:"*) ;;
+    *) PYTHONPATH="$OR_TEST_ROOT/tests/tools${PYTHONPATH:+:$PYTHONPATH}" ;;
+esac
+export PYTHONPATH
+
 or_prepend_ld_library_path \
     "${RAD_H3D_PATH:-}" \
     "${OPENRADIOSS_PATH:+$OPENRADIOSS_PATH/extlib/hm_reader/linux64}" \
     "${OPENRADIOSS_PATH:+$OPENRADIOSS_PATH/extlib/h3d/lib/linux64}" \
+    "$OR_TEST_ROOT/tfel-install/lib" \
     "$OR_TEST_ROOT/../OpenCourant/tfel-install/lib" \
     "$OR_TEST_ROOT/../tfel-install/lib"

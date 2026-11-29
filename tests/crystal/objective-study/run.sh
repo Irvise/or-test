@@ -1,4 +1,10 @@
 #!/bin/bash
+OR_TEST_ROOT="${OR_TEST_ROOT:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)}"
+if [ -z "$OR_TEST_ROOT" ]; then
+    echo "or_test: cannot locate the repository root; run from a git checkout" >&2
+    return 1 2>/dev/null || exit 1
+fi
+. "$OR_TEST_ROOT/tests/lib/env.sh"
 # objective-policy finite-strain coverage (A2):
 #  1. the crystal law with @OpenRadiossFramePolicy objective under
 #     /PROP/TYPE6 (Ismstr=10, rotating frame, confined tension+shear)
@@ -6,10 +12,7 @@
 #  2. restart pickup with the frame R stored in UVAR: a split run
 #     (Tstop 5e-4, then /RUN root/2) must reproduce the single-shot
 #     final stress exactly
-SUITE="$(cd $(dirname "$0")/../../.. && pwd)"   # repo root (self-contained)
-export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
-export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
-export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
+SUITE="$OR_TEST_ROOT"
 R=$SUITE/run_test.sh
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
@@ -23,7 +26,7 @@ timeout 1500 $R "$OBJ" objs_0000.rad objs_0001.rad . > run_obj.log 2>&1
 timeout 1500 $R "$LEG" objs_0000.rad objs_0001.rad . > run_leg.log 2>&1
 [ $? -ne 0 ] && { echo "legacy run FAILED"; tail -3 run_leg.log; FAIL=1; }
 [ $FAIL -ne 0 ] && exit 1
-OUT=$(/usr/bin/python3 "$HERE/../../tools/mfrontrun.py" frames . objs . objs)
+OUT=$("$PYTHON" "$HERE/../../tools/mfrontrun.py" frames . objs . objs)
 echo "objective-vs-legacy: $OUT"
 echo "$OUT" | grep -q "max rel diff 0.000%" || { echo "OBJ/LEGACY CHECK FAILED"; FAIL=1; }
 
@@ -38,10 +41,10 @@ timeout 900 $OPENRADIOSS_PATH/exec/engine_linux64_gf -nt 8 \
 [ $? -ne 0 ] && { echo "leg2 FAILED"; tail -3 leg2.log; exit 1; }
 # match frames by TIME (the restarted run adds one extra final frame
 # and its frame counter restarts, so index-based comparison is wrong)
-/usr/bin/python3 - "$HERE" <<'PY' || FAIL=1
+"$PYTHON" - "$HERE" <<'PY' || FAIL=1
 import glob, subprocess, sys
 here = sys.argv[1]
-anim = os.environ.get("ANIM_TO_VTK", os.path.join(os.environ.get("OPENRADIOSS_PATH", "/home/fernando/Build/OpenRadioss"), "Tools", "exec", "anim_to_vtk_linux64_gf"))
+anim = os.environ["ANIM_TO_VTK"]
 
 def frames(spec):
     out = []

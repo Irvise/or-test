@@ -1,11 +1,16 @@
 #!/bin/bash
+OR_TEST_ROOT="${OR_TEST_ROOT:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)}"
+if [ -z "$OR_TEST_ROOT" ]; then
+    echo "or_test: cannot locate the repository root; run from a git checkout" >&2
+    return 1 2>/dev/null || exit 1
+fi
+. "$OR_TEST_ROOT/tests/lib/env.sh"
 # Cyclic load-unload-reload: mfront vs native, per-frame stress comparison.
 declare -A CYC
 HERE="$(cd "$(dirname "$0")" && pwd)"
-SUITE="$(cd "$HERE/../../.." && pwd)"
+SUITE="$OR_TEST_ROOT"
 R="$SUITE/run_test.sh"
 TOOL="$SUITE/tests/tools/mfrontrun.py"
-export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
 set -o pipefail
 for side in mfront native; do
   rm -rf wk && mkdir wk && cd wk

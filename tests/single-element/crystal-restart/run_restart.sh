@@ -1,8 +1,11 @@
 #!/bin/bash
-SUITE="$(cd $(dirname "$0")/../../.. && pwd)"   # repo root (self-contained)
-export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
-export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
-export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
+OR_TEST_ROOT="${OR_TEST_ROOT:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)}"
+if [ -z "$OR_TEST_ROOT" ]; then
+    echo "or_test: cannot locate the repository root; run from a git checkout" >&2
+    return 1 2>/dev/null || exit 1
+fi
+. "$OR_TEST_ROOT/tests/lib/env.sh"
+SUITE="$OR_TEST_ROOT"
 # Crystal (finite-strain FCC Meric-Cailletaud) restart continuity test.
 #
 # OpenRadioss continuation mechanics (verified against the engine source
@@ -27,19 +30,17 @@ export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linu
 #     (p3 vs pf2): cycles within 5%, final I-ENERGY within 5%, last-frame
 #     stress within 5%. A /RERUN pickup that lost the MFront state
 #     (Fe, p, a) would show a massive deviation here.
-export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
-export RAD_CFG_PATH=$OPENRADIOSS_PATH/hm_cfg_files
-export LD_LIBRARY_PATH="$OPENRADIOSS_PATH/extlib/h3d/lib/linux64:$OPENRADIOSS_PATH/extlib/hm_reader/linux64/:${LD_LIBRARY_PATH:-}"
 export OMP_NUM_THREADS=1
-export OMP_STACKSIZE=400m
-export FC=gfortran
+or_require_mfront || exit 1
+or_require_solver || exit 1
+or_require_sdk || exit 1
 STARTER=$OPENRADIOSS_PATH/exec/starter_linux64_gf
 ENGINE=$OPENRADIOSS_PATH/exec/engine_linux64_gf
 TOOL="$(cd "$(dirname "$0")/../../tools" && pwd)/mfrontrun.py"
 BEH=$SUITE/behaviours/MericCailletaudSingleCrystal.mfront
-MFRONT="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
-SDKROOT=$OPENRADIOSS_PATH/Tools/userlib_sdk/userlib_sdk
-SDK=$SDKROOT/linux64_gfortran
+MFRONT="$MFRONT_BIN"
+SDKROOT="$RAD_USERLIB_SDK_PATH"
+SDK="$SDKROOT/$RAD_USERLIB_ARCH"
 ROOT=crystal
 
 rm -rf wk && mkdir wk && cd wk || exit 1
@@ -79,8 +80,8 @@ for f in *.o; do
   case "$f" in lecmuser01.o|luser01.o) ;; *) OBJS="$OBJS $f";; esac
 done
 rm -f mfront.a; ar -rs mfront.a $OBJS
-RAD_USERLIB_SDK_PATH=$SDKROOT RAD_USERLIB_ARCH=linux64_gfortran FC=gfortran \
-  bash $SDK/build_userlib.bash starter=lecmuser01.f engine=luser01.f \
+RAD_USERLIB_SDK_PATH=$SDKROOT RAD_USERLIB_ARCH="$RAD_USERLIB_ARCH" FC="$FC" \
+  bash "$SDK/build_userlib.bash" starter=lecmuser01.f engine=luser01.f \
   library=mfront.a \
   link_flags="-L$(tfel-config --library-path) -lMFrontProfiling -lTFELMaterial -lTFELMath -lTFELUtilities -lTFELException -lTFELNUMODIS" \
   > build_userlib.log 2>&1
@@ -135,7 +136,7 @@ echo "$DA"
 # "per-frame stress: max rel diff X% over N frames"
 ADF=$(echo "$DA" | grep -oE "over [0-9]+ frames" | grep -oE "[0-9]+")
 ADP=$(echo "$DA" | grep -oE "max rel diff [0-9.]+" | grep -oE "[0-9.]+")
-python3 - "$ADF" "$ADP" <<'EOF'
+"$PYTHON" - "$ADF" "$ADP" <<'EOF'
 import sys
 nf, dp = int(sys.argv[1]), float(sys.argv[2])
 ok = nf >= 40 and dp < 0.5
@@ -152,7 +153,7 @@ echo "--- gate B: resumed vs single-shot trajectory (p3 vs pf2) ---"
 DB=$($TOOL pair p3/${ROOT}_0003.out pf2/${ROOT}_0002.out p3 ${ROOT} pf2 ${ROOT} \
       2>/dev/null)
 echo "$DB"
-python3 - "$TOOL" <<'EOF'
+"$PYTHON" - "$TOOL" <<'EOF'
 import re, subprocess, sys
 tool = sys.argv[1]
 def metrics(out):

@@ -29,9 +29,7 @@ def main():
     import glob
     anims = sorted(glob.glob("erosionA[0-9][0-9][0-9]"))
     if anims:
-        vtk = subprocess.run([os.environ.get(
-            "ANIM_TO_VTK",
-            os.environ.get("ANIM_TO_VTK", os.path.join(os.environ.get("OPENRADIOSS_PATH", "/home/fernando/Build/OpenRadioss"), "Tools", "exec", "anim_to_vtk_linux64_gf"))),
+        vtk = subprocess.run([os.environ["ANIM_TO_VTK"],
             anims[-1]], capture_output=True).stdout.decode()
         i = vtk.find("EROSION_STATUS")
         if i >= 0:

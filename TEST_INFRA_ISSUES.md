@@ -1,4 +1,35 @@
-# Test-infrastructure issues — 2026-09 review and resolution log
+# Test-infrastructure issues — review and resolution log
+
+## 2026-11 cleanup
+
+- Added `tests/lib/env.sh` as the single resolver for MFront/MTest,
+  OpenRadioss/OpenCourant, the `Tools` SDK, `anim_to_vtk`, Python and
+  Fortran/C++ compilers. All runners now source it; the duplicated
+  per-script defaults (including every `/home/...` fallback) were
+  removed. Detection prefers a sibling `OpenCourant/OpenCourant`, then
+  `OpenRadioss`, and falls back to the usual sibling build trees.
+- Fixed the `$OPENRADIOSS_PATH/Tools` assumption in the restart runners
+  by using `RAD_USERLIB_SDK_PATH`; both restart gates now work with the
+  OpenCourant layout.
+- `build_userlib.bash` is invoked through `bash`, so the SDK no longer
+  needs a machine-local executable bit.
+- Removed unused helper files (`damage36/env36.sh`,
+  `ortho/frame-study/env.sh`) and stale `SUITE=` definitions; fixed the
+  dogbone deck includes to be repository-relative.
+- `mktemp` workspaces now use `${TMPDIR:-/tmp}` instead of a hardcoded
+  `/tmp/opencode` path.
+- `check_baseline.sh` delegates the tolerance comparison to
+  `baseline_diff.py --old`, removing the duplicated inline Python
+  comparator.
+- Python gates take `MFRONT_BIN`/`ANIM_TO_VTK`/`SUITE_ROOT` from the
+  exported environment; `tests/tools/suite_env.py` provides the same
+  probing rules for standalone use.
+- `run_all.sh` now prints passed/failed/skipped counts and the names of
+  failed or skipped cases.  The optional Python MTest gates (`mtest-replay`
+  and the `crystal-relax` cross-check) are reported as skipped when the
+  `mtest` module is unavailable; the solver gates still run.
+
+
 
 The 2026-09-24 full review recorded the findings below; all sections
 have since been carried out (commits referenced inline). This file now

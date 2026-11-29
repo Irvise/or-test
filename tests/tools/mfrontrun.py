@@ -34,10 +34,14 @@ import re
 import subprocess
 import sys
 
-ANIM_TO_VTK = os.environ.get(
-    "ANIM_TO_VTK",
-    os.path.join(os.environ.get("OPENRADIOSS_PATH", "/home/fernando/Build/OpenRadioss"),
-                 "Tools", "exec", "anim_to_vtk_linux64_gf"))
+try:
+    from suite_env import anim_to_vtk as _resolve_anim_to_vtk
+
+    ANIM_TO_VTK = os.environ.get("ANIM_TO_VTK") or str(_resolve_anim_to_vtk())
+except (ImportError, RuntimeError):
+    # The shell runners export ANIM_TO_VTK; keep a clear failure when the
+    # tool is invoked directly without the environment.
+    ANIM_TO_VTK = os.environ["ANIM_TO_VTK"]
 
 # tolerances used by 'pair'
 TOL_ENERGY = 5.0     # percent, energy diff treated as agreement

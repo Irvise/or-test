@@ -1,4 +1,15 @@
 #!/bin/bash
+OR_TEST_ROOT="${OR_TEST_ROOT:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)}"
+if [ -z "$OR_TEST_ROOT" ]; then
+    echo "or_test: cannot locate the repository root; run from a git checkout" >&2
+    return 1 2>/dev/null || exit 1
+fi
+. "$OR_TEST_ROOT/tests/lib/env.sh"
+or_require_mfront || exit 1
+if ! "$PYTHON" -c 'import mtest; mtest.MTest' >/dev/null 2>&1; then
+  echo "replay_rates requires the Python mtest module" >&2
+  exit 1
+fi
 # MTest replay cross-check for the crystal-rates sweep: capture the exact
 # per-call law history of the r50 (50/s) and r5e2 (500/s) engine runs and
 # replay it in MTest with the generic-interface build of the same law.
@@ -15,8 +26,7 @@
 # single source of truth shared with check_replay.sh).
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
-PY="${PY:-/usr/bin/python3}"
-MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+PY="${PY:-$PYTHON}"
 DECKS="$HERE/../single-element/crystal-rates"
 FAIL=0
 
@@ -36,7 +46,7 @@ fi
 export GENERIC_LIB="$HERE/wk_crystal/src/libBehaviour.so"
 
 for rate in r50 r5e2; do
-  wk=$(mktemp -d /tmp/opencode/rates_replay_XXXX)
+  wk=$(mktemp -d "${TMPDIR:-/tmp}/or_rates_replay_XXXXXX")
   trap 'rm -rf "$wk"' EXIT
   cp "$DECKS/crystal_${rate}_0000.rad" "$DECKS/crystal_${rate}_0001.rad" "$wk/"
   ( cd "$wk" && timeout 1200 bash "$HERE/capture.sh" "$BEH" \

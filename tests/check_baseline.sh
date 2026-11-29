@@ -1,4 +1,10 @@
 #!/bin/bash
+OR_TEST_ROOT="${OR_TEST_ROOT:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)}"
+if [ -z "$OR_TEST_ROOT" ]; then
+    echo "or_test: cannot locate the repository root; run from a git checkout" >&2
+    return 1 2>/dev/null || exit 1
+fi
+. "$OR_TEST_ROOT/tests/lib/env.sh"
 # Strict golden-baseline check: re-runs the fast case set and compares the
 # metrics against baseline/results.txt.
 #
@@ -24,19 +30,18 @@
 #   dispatch is deliberately NOT baselined: its line is not a metric
 #   line and its gate (>20% apart) is enforced in run_metric.sh.
 set -u
+or_require_mfront || exit 1
+or_require_solver || exit 1
+or_require_sdk || exit 1
+or_require_anim_to_vtk || exit 1
 HERE="$(cd "$(dirname "$0")" && pwd)"
-SUITE="$(cd "$HERE/.." && pwd)"   # repo root
-export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
-export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
-export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
 
 BASE="$HERE/baseline/results.txt"
-TOL_E=1e-4
-TOL_MDIFF=10.0   # percent
 
 # optional --cases LIST filter (comma-separated case names)
 CASES=""
 UPDATE=0
+prev=""
 for a in "$@"; do
   case "$a" in
     --update) UPDATE=1 ;;
@@ -105,45 +110,9 @@ while read -r line; do
   fi
   new=$("$HERE/run_metric.sh" "$case")
   echo "$new"
-  ok=$(python3 - "$line" "$new" "$TOL_E" "$TOL_MDIFF" <<'PY'
-import sys, re
-def parse(line):
-    d = {}
-    for tok in line.split()[1:]:
-        if '=' in tok:
-            k, v = tok.split('=', 1)
-            d[k] = v
-    return d
-old, new = parse(sys.argv[1]), parse(sys.argv[2])
-tol_e, tol_m = float(sys.argv[3]), float(sys.argv[4])
-if 'abort-ok' in old.get('cycles', '') or 'abort-ok' in new.get('cycles', '') or 'abort-ok' in sys.argv[1] or 'abort-ok' in sys.argv[2]:
-    print('ok' if ('abort-ok' in sys.argv[1] and 'abort-ok' in sys.argv[2]) else 'DIFF')
-    sys.exit()
-if old.get('cycles') != new.get('cycles'):
-    print('DIFF'); sys.exit()
-for key, tol in (('energy', tol_e), ('mdiff', tol_m)):
-    o, n = old.get(key), new.get(key)
-    if o is None or n is None:
-        continue
-    o, n = float(o), float(n)
-    if key == 'mdiff':
-        if abs(n - o) > tol:
-            print('DIFF'); sys.exit()
-    else:
-        if max(abs(n - o), 0) > tol * max(abs(o), 1e-30) and abs(n - o) > 1e-9:
-            print('DIFF'); sys.exit()
-s1 = [t for t in (old.get('stress') or '').split(',') if t.strip()]
-s2 = [t for t in (new.get('stress') or '').split(',') if t.strip()]
-if s1 and s2 and len(s1) == len(s2):
-    for a, b in zip(s1, s2):
-        a, b = float(a), float(b)
-        if abs(a - b) > tol_e * max(abs(a), 1e-30) and abs(a - b) > 1e-9:
-            print('DIFF'); sys.exit()
-print('ok')
-PY
-)
-  if [ "$ok" != "ok" ]; then
+  if ! drift=$("$PYTHON" "$HERE/baseline_diff.py" --old "$line" "$new" 2>&1); then
     echo "  -> DRIFT (baseline: $line)"
+    [ -n "$drift" ] && echo "     $drift"
     fails=$((fails+1))
   fi
 done < "$BASE"

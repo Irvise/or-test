@@ -14,9 +14,7 @@ import os
 import subprocess
 import sys
 
-ANIM_TO_VTK = os.environ.get(
-    "ANIM_TO_VTK",
-    os.environ.get("ANIM_TO_VTK", os.path.join(os.environ.get("OPENRADIOSS_PATH", "/home/fernando/Build/OpenRadioss"), "Tools", "exec", "anim_to_vtk_linux64_gf")))
+ANIM_TO_VTK = os.environ["ANIM_TO_VTK"]
 E, NU, E0, EF = 70000.0, 0.3, 0.004, 0.01
 K = (2 * (1 + 2 * NU * NU) / 3) ** 0.5
 TOL = 2e-3  # relative (finite-rotation + small-strain measure effects)

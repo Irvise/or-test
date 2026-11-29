@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Compare one run_metric.sh output line against the golden baseline.
 
-usage: baseline_diff.py "<case cycles=... energy=... stress=...>"
+usage: baseline_diff.py [--old "<baseline line>"] "<new metric line>"
+
+The default source is tests/baseline/results.txt.  `--old` lets
+check_baseline.sh compare against the line it just read without
+duplicating the tolerance logic here.
 
 Used inline by run_all.sh (no re-run needed) and available standalone.
-Same tolerances as check_baseline.sh:
+Tolerances:
   cycles: exact
   energy / stress components: 1e-4 relative
   mdiff (extreme cases): absolute 10.0 percentage points
@@ -29,18 +33,30 @@ def parse(line):
 
 
 def main():
-    if len(sys.argv) < 2:
-        print(__doc__)
-        return 2
-    new = parse(sys.argv[1])
-    case = sys.argv[1].split()[0]
+    args = sys.argv[1:]
+    old_line = None
+    if args and args[0] == "--old":
+        if len(args) != 3:
+            print(__doc__)
+            return 2
+        old_line = args[1]
+        new_line = args[2]
+    else:
+        if len(args) != 1:
+            print(__doc__)
+            return 2
+        new_line = args[0]
+    new = parse(new_line)
+    case = new_line.split()[0]
     if "cycles" not in new:
         # not a metric line (e.g. dispatch's verdict line — gated
         # in-branch, deliberately not baselined)
         print(f"{case}: not a metric line, drift check skipped")
         return 0
     old = None
-    if os.path.exists(BASE):
+    if old_line is not None:
+        old = parse(old_line)
+    elif os.path.exists(BASE):
         for line in open(BASE):
             if line.split() and line.split()[0] == case:
                 old = parse(line)

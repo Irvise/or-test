@@ -1,4 +1,10 @@
 #!/bin/bash
+OR_TEST_ROOT="${OR_TEST_ROOT:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)}"
+if [ -z "$OR_TEST_ROOT" ]; then
+    echo "or_test: cannot locate the repository root; run from a git checkout" >&2
+    return 1 2>/dev/null || exit 1
+fi
+. "$OR_TEST_ROOT/tests/lib/env.sh"
 # Strain-rate sweep on the FCC single-crystal brick (MericCailletaud law):
 # 50, 100, 200 and 500 /s, all with the crystal-test BC style (all nodes
 # BC-fixed + /IMPDISP on the top face). Gates: every run completes with
@@ -11,10 +17,7 @@
 # shortly after yield onset and "recovered" into post-explosion states
 # (bogus stresses, CST mass artifacts). Any imposed-displacement node
 # must also be BC-fixed -- see tests/README.md.
-SUITE="$(cd $(dirname "$0")/../../.. && pwd)"   # repo root (self-contained)
-export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
-export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
-export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
+SUITE="$OR_TEST_ROOT"
 R=$SUITE/run_test.sh
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
@@ -28,14 +31,14 @@ for name in r50 r1e2 r2e2 r5e2; do
   timeout 900 $R "$BEH" crystal_${name}_0000.rad crystal_${name}_0001.rad . \
     > run_${name}.log 2>&1
   [ $? -ne 0 ] && { echo "crystal_$name FAILED"; tail -3 run_${name}.log; FAIL=1; continue; }
-  SIG[$name]=$(python3 - "$HERE" "$name" <<'PY'
+  SIG[$name]=$("$PYTHON" - "$HERE" "$name" <<'PY'
 import glob, subprocess, sys, os
 here, name = sys.argv[1], sys.argv[2]
 os.chdir(here)
 anims = sorted(glob.glob(f"crystal_{name}A[0-9][0-9][0-9]"))
 if not anims:
     print(0); sys.exit()
-out = subprocess.run([os.environ.get("ANIM_TO_VTK", os.path.join(os.environ.get("OPENRADIOSS_PATH", "/home/fernando/Build/OpenRadioss"), "Tools", "exec", "anim_to_vtk_linux64_gf")), anims[-1]],
+out = subprocess.run([os.environ["ANIM_TO_VTK"], anims[-1]],
                      capture_output=True).stdout.decode()
 lines = out.splitlines()
 i = next((k for k, l in enumerate(lines) if "3DELEM_Stress" in l), None)
@@ -54,7 +57,7 @@ PY
 done
 # same-strain comparison: the stress at eps ~= 4% per run (the rate
 # response at the SAME deformation state), then the stability gate
-python3 - "$HERE" <<'PY'
+"$PYTHON" - "$HERE" <<'PY'
 import glob, subprocess, sys, os, re
 here = sys.argv[1]
 os.chdir(here)
@@ -64,7 +67,7 @@ for name in names:
     anims = sorted(glob.glob(f"crystal_{name}A[0-9][0-9][0-9]"))
     best = None
     for a in anims:
-        out = subprocess.run([os.environ.get("ANIM_TO_VTK", os.path.join(os.environ.get("OPENRADIOSS_PATH", "/home/fernando/Build/OpenRadioss"), "Tools", "exec", "anim_to_vtk_linux64_gf")), a],
+        out = subprocess.run([os.environ["ANIM_TO_VTK"], a],
                              capture_output=True).stdout.decode()
         lines = out.splitlines()
         try:

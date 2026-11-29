@@ -1,4 +1,11 @@
 #!/bin/bash
+OR_TEST_ROOT="${OR_TEST_ROOT:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel 2>/dev/null)}"
+if [ -z "$OR_TEST_ROOT" ]; then
+    echo "or_test: cannot locate the repository root; run from a git checkout" >&2
+    return 1 2>/dev/null || exit 1
+fi
+. "$OR_TEST_ROOT/tests/lib/env.sh"
+or_require_mfront || exit 1
 # MTest replay validation: rebuild the reference laws via the generic
 # interface and replay the committed high-precision Radioss histories
 # (tests/mtest-replay/*.json) through them, comparing the stress
@@ -16,13 +23,13 @@
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 . "$HERE/laws_table.sh"
-SUITE="$(cd "$HERE/.." && pwd)"   # repo root
-export MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
-export OPENRADIOSS_PATH="${OPENRADIOSS_PATH:-/home/fernando/Build/OpenRadioss}"
-export ANIM_TO_VTK="${ANIM_TO_VTK:-$OPENRADIOSS_PATH/Tools/exec/anim_to_vtk_linux64_gf}"
 
-PY="${PY:-/usr/bin/python3}"
-MFRONT_BIN="${MFRONT_BIN:-/home/fernando/Build/tfel-build/mfront/src/mfront}"
+PY="${PY:-$PYTHON}"
+if ! "$PY" -c 'import mtest; mtest.MTest' >/dev/null 2>&1; then
+  echo "mtest-replay requires the Python mtest module;" >&2
+  echo "build TFEL with -Denable-python-bindings=ON or put bindings/python on PYTHONPATH" >&2
+  exit 1
+fi
 BEH="$HERE/../../behaviours"
 
 build_generic() {  # name, behaviour
