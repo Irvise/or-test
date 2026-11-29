@@ -28,6 +28,13 @@
   failed or skipped cases.  The optional Python MTest gates (`mtest-replay`
   and the `crystal-relax` cross-check) are reported as skipped when the
   `mtest` module is unavailable; the solver gates still run.
+- Added five interface-stress families to the fast suite:
+  `interface-contract` (generation-time validation and ownership),
+  `interface-regressions` (BULKV/SIGY/one-time-guard/rdt fixes),
+  `multi-material-matrix` (small-strain + finite-strain + orthotropic laws
+  in one library), `finite-strain-policy` (native vs behaviour volumetric
+  correction and Ismstr=12 guard), and `restart-matrix` (finite strain,
+  orthotropic and damage/erosion restart continuity).
 
 
 

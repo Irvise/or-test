@@ -42,6 +42,32 @@ rc=$?
 record deck-audit $rc
 [ $rc -ne 0 ] && echo "$out" | grep -v "^--- deck audit" | tail -5
 
+# --- interface contract and regression gates -----------------------------
+out=$(timeout 300 "$HERE/interface-contract/run.sh" 2>&1)
+rc=$?
+record interface-contract $rc
+[ $rc -ne 0 ] && echo "$out" | tail -5
+
+out=$(timeout 1200 "$HERE/single-element/interface-regressions/run.sh" 2>&1)
+rc=$?
+record interface-regressions $rc
+[ $rc -ne 0 ] && echo "$out" | tail -5
+
+out=$(timeout 1200 "$HERE/single-element/multi-material-matrix/run.sh" 2>&1)
+rc=$?
+record multi-material-matrix $rc
+[ $rc -ne 0 ] && echo "$out" | tail -5
+
+out=$(timeout 1200 "$HERE/single-element/finite-strain-policy/run.sh" 2>&1)
+rc=$?
+record finite-strain-policy $rc
+[ $rc -ne 0 ] && echo "$out" | tail -5
+
+out=$(timeout 2400 "$HERE/single-element/restart-matrix/run.sh" 2>&1)
+rc=$?
+record restart-matrix $rc
+[ $rc -ne 0 ] && echo "$out" | tail -5
+
 # --- single-element families + extreme pairs (metrics) -------------------
 # each metric line is diffed against tests/baseline/results.txt inline,
 # so drift detection does not require the separate check_baseline.sh

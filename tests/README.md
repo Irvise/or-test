@@ -62,12 +62,27 @@ run_metric.sh             one case -> one metrics line (used by the baseline;
                           via baseline_diff.py)
 baseline_diff.py          one metric line vs baseline/results.txt (tolerances
                           as in check_baseline.sh)
+interface-contract/      generation-only negative/contract tests
+                          (keywords, material numbers, hypothesis, ownership)
 deck_audit.py             static deck audit: driven-group BC rule (see below)
 path_audit.py             script path-reference audit (+ --selftest)
 lib/env.sh                shared environment resolver (sourced by every runner)
 tools/mfrontrun.py        THE shared analysis tool (see below)
 tools/suite_env.py        Python-side path resolver for standalone gates
 baseline/results.txt      golden values (cycles / energy / stress per case)
+
+Additional interface-stress matrices run in the fast suite:
+
+- `interface-contract/` — generation-only keyword/ownership/hypothesis
+  validation;
+- `single-element/interface-regressions/` — `BULKV`, `SIGY`, one-time
+  warning/latch and tiny-`rdt` regressions;
+- `single-element/multi-material-matrix/` — small-strain, finite-strain
+  and orthotropic laws in one user library;
+- `single-element/finite-strain-policy/` — `native` vs `behaviour`
+  volumetric correction, plus the `Ismstr=12` FPS guard;
+- `single-element/restart-matrix/` — restart continuity for finite
+  strain, orthotropic and damage/erosion.
 
 ParaView visualization of any run:
   python3 tests/tools/mfrontrun.py vtk <test-dir> [<root> ...]
@@ -94,6 +109,11 @@ behaviours/               MFront behaviour files (shared across tests)
                                     threshold (not a physical law)
 
 single-element/           single 8-node brick cases (fast, diagnostic)
+  interface-regressions/  codegen/runtime regression gates for the interface
+  multi-material-matrix/   NN-numbered small-strain + finite-strain +
+                          orthotropic laws in ONE user library
+  finite-strain-policy/   native vs behaviour volumetric policy, Ismstr=12 guard
+  restart-matrix/         restart continuity for finite strain, ortho, damage
   kin/                ElasticTest regression (mfront only)
   law44-shear/        Cowper-Symonds, pure shear (mfront vs LAW44 pair)
   law2-jc/            JCRK, confined tension+shear (mfront vs LAW2 pair)

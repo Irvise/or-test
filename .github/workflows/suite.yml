@@ -75,7 +75,7 @@ jobs:
           /usr/bin/python3 tests/path_audit.py --selftest
           /usr/bin/python3 tests/path_audit.py
 
-      - name: fast suite (29 gates incl. the inline baseline check)
+      - name: fast suite (34 gates incl. the inline baseline check)
         run: |
           export PYTHONPATH="$PWD/tfel-build/bindings/python"
           tests/run_all.sh

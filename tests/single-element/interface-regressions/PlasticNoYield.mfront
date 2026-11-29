@@ -1,0 +1,10 @@
+@DSL Implicit;
+@Behaviour PlasticNoYield;
+@Interface OpenRadioss;
+@ModellingHypothesis Tridimensional;
+@Epsilon 1e-12;
+@Theta 1;
+@Brick StandardElasticity;
+@ElasticMaterialProperties {205000., 0.3};
+@StateVariable strain p;
+p.setGlossaryName("EquivalentPlasticStrain");

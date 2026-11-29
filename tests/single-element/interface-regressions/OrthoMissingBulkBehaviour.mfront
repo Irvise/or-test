@@ -1,0 +1,10 @@
+@DSL Default;
+@Behaviour OrthoMissingBulk;
+@Interface OpenRadioss;
+@OpenRadiossVolumetricCorrection[OpenRadioss] behaviour;
+@ModellingHypothesis Tridimensional;
+@OrthotropicBehaviour;
+@MaterialProperty stress E1;
+@Integrator{
+  sig = E1 * (eto + deto);
+}
