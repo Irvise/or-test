@@ -14,29 +14,30 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 
 cd "$HERE"
 SDK="$RAD_USERLIB_SDK_PATH/$RAD_USERLIB_ARCH"
-TFEL_LINK="-L$(tfel-config --library-path) -lMFrontProfiling -lTFELMaterial -lTFELMath -lTFELUtilities -lTFELException -lTFELNUMODIS"
+TFEL_LINK=$(or_tfel_link_flags) || exit 1
 
-
-# 1. generate the two behaviours (mfront --build tries to compile the
-#    library itself, which fails without the SDK module path in the
-#    generated Makefile; the sources are complete, so ignore that
-#    failure and compile explicitly below)
+# 1. generate and compile the two behaviours with the SDK module path.
+#    The generated Makefile picks up the Fortran modules through the
+#    search path, so no manual compiler flags are needed.
 rm -rf src include
-$MFRONT_BIN --build --interface=OpenRadioss ElasticN7.mfront > b1.log 2>&1 || true
-$MFRONT_BIN --build --interface=OpenRadioss CowperN12.mfront > b2.log 2>&1 || true
+"$MFRONT_BIN" --build --interface=OpenRadioss \
+  --search-path="$SDK" -I "$SDK" \
+  ElasticN7.mfront CowperN12.mfront > build.log 2>&1 \
+  || { echo "mfront build FAILED"; tail -5 build.log; exit 1; }
 
-# 2. compile everything (the generated Makefile.mfront needs the SDK
-#    module path; build explicitly here for reproducibility)
+# 2. collect the behaviour objects; build_userlib.bash recompiles the
+#    starter/engine Fortran sources itself.
 cd src
-"$FC" -fintrinsic-modules-path "$SDK" -fPIC -O2 -fopenmp \
-  -DMYREAL8 -DR8 -ffixed-line-length-132 \
-  -c lecmuser07.f luser07.f lecmuser12.f luser12.f
-"$CXX" -fPIC -O2 -std=c++20 \
-  -c ElasticN7.cxx TestElasticElasticN7-OpenRadioss.cxx \
-     CowperN12.cxx CowperN12-OpenRadioss.cxx \
-     luser07-interface.cxx luser12-interface.cxx \
-  -I ../include
-ar -rs mfront.a *.o
+OBJS=""
+for f in *.o; do
+  case "$f" in
+    # the SDK recompiles the starter/engine entry points; keep the
+    # generated C++ wrappers (luserNN-interface.o) in the archive
+    lecmuser07.o|luser07.o|lecmuser12.o|luser12.o) ;;
+    *) OBJS="$OBJS $f" ;;
+  esac
+done
+ar -rs mfront.a $OBJS
 
 # 3. link the dynamic user library with BOTH starter/engine entries
 bash "$SDK/build_userlib.bash" \
