@@ -137,6 +137,17 @@ append_keyword bad-frame \
     '@OpenRadiossFramePolicy[OpenRadioss] nonsense;'
 run_fail bad-frame "invalid frame policy"
 
+# 6b. Invalid stiffness policy and valid strict policy.
+new_case bad-stiffness
+append_keyword bad-stiffness \
+    '@OpenRadiossStiffnessPolicy[OpenRadioss] nonsense;'
+run_fail bad-stiffness "invalid stiffness policy"
+
+new_case strict-stiffness
+append_keyword strict-stiffness \
+    '@OpenRadiossStiffnessPolicy[OpenRadioss] strict;'
+run_ok strict-stiffness src/luser01.f
+
 # 7/8. Material number range.
 new_case bad-material-0
 append_keyword bad-material-0 \
