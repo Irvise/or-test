@@ -77,6 +77,8 @@ Additional interface-stress matrices run in the fast suite:
   validation;
 - `single-element/interface-regressions/` — `BULKV`, `SIGY`, one-time
   warning/latch and tiny-`rdt` regressions;
+- `single-element/energy/` — runtime `@InternalEnergy` /
+  `@DissipatedEnergy` scratch-storage regression;
 - `single-element/multi-material-matrix/` — small-strain, finite-strain
   and orthotropic laws in one user library;
 - `single-element/finite-strain-policy/` — `native` vs `behaviour`
@@ -110,6 +112,7 @@ behaviours/               MFront behaviour files (shared across tests)
 
 single-element/           single 8-node brick cases (fast, diagnostic)
   interface-regressions/  codegen/runtime regression gates for the interface
+  energy/                 runtime @InternalEnergy/@DissipatedEnergy gate
   multi-material-matrix/   NN-numbered small-strain + finite-strain +
                           orthotropic laws in ONE user library
   finite-strain-policy/   native vs behaviour volumetric policy, Ismstr=12 guard

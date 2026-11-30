@@ -53,6 +53,11 @@ rc=$?
 record interface-regressions $rc
 [ $rc -ne 0 ] && echo "$out" | tail -5
 
+out=$(timeout 1200 "$HERE/single-element/energy/run.sh" 2>&1)
+rc=$?
+record energy $rc
+[ $rc -ne 0 ] && echo "$out" | tail -5
+
 out=$(timeout 1200 "$HERE/single-element/multi-material-matrix/run.sh" 2>&1)
 rc=$?
 record multi-material-matrix $rc
