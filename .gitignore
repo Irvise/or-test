@@ -9,6 +9,7 @@
 
 # run artifacts: solver listings, restarts, animations, conversions
 fort.*
+*.mfront-build-stamp
 *.rst
 *.out
 *.log

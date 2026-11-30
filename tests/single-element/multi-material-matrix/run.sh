@@ -30,7 +30,9 @@ ENGINE="$OPENRADIOSS_PATH/exec/engine_linux64_gf"
 LIB="$HERE/libraduser_linux64.so"
 
 # --- [1/2] build the one shared library (if missing or stale) -----------
-if [ ! -f "$LIB" ] || \
+STAMP="$HERE/lib/.mfront-build-stamp"
+if [ "${OR_TEST_REBUILD:-0}" = "1" ] || [ ! -f "$LIB" ] || \
+   [ ! -f "$STAMP" ] || [ "$MFRONT_BIN" -nt "$STAMP" ] || \
    [ -n "$(find "$HERE/lib" -maxdepth 1 \( -name '*.mfront' -o -name 'build.sh' \) \
             -newer "$LIB" -print -quit)" ]; then
   echo "=== [1/2] building the multi-material user library ==="

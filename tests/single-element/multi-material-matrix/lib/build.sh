@@ -48,4 +48,8 @@ bash "$SDK/build_userlib.bash" \
   library=mfront.a link_flags="$TFEL_LINK" > build_userlib.log 2>&1
 
 cp -f libraduser_linux64.so ../..
+{
+  "$MFRONT_BIN" --version
+  printf 'mfront=%s\n' "$MFRONT_BIN"
+} > "$HERE/.mfront-build-stamp" 2>/dev/null || true
 echo "multi-material-matrix library built OK"
