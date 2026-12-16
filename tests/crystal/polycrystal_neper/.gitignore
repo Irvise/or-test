@@ -1,0 +1,8 @@
+# run artifacts
+*.out
+*.msh
+*.so
+*.rst
+*.vtk
+*.png
+npoly_*.rad
